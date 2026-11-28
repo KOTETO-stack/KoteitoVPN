@@ -11,5 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Анализ замеров LTE
+      - name: Анализ замеров LTE (признаки)
         run: python3 scripts/lte_learn.py
+      - name: Оценка сигналов по замерам LTE
+        if: always()
+        run: python3 scripts/lte_eval.py
