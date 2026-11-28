@@ -162,3 +162,10 @@ def main():
 
 if __name__ == "__main__":
     main()
+    # Сразу после отчёта запускаем оценку сигналов (scripts/lte_eval.py), чтобы всё было в одном логе.
+    try:
+        import lte_eval
+        print("\n==================== Оценка сигналов (lte_eval.py) ====================")
+        lte_eval.main()
+    except Exception as e:
+        print("\nlte_eval.py не запущен: %s" % e)
