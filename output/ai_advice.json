@@ -2,39 +2,39 @@
   "rules": [
     {
       "field": "protocol",
-      "value": "hysteria2",
-      "weight": -10
-    },
-    {
-      "field": "protocol",
       "value": "vless",
-      "weight": 5
+      "weight": 10
     },
     {
       "field": "security",
       "value": "reality",
-      "weight": 3
+      "weight": 8
     },
     {
       "field": "port",
       "value": "443",
-      "weight": 8
+      "weight": 12
     },
     {
       "field": "country",
       "value": "🇺🇸",
-      "weight": -5
+      "weight": 6
+    },
+    {
+      "field": "protocol",
+      "value": "hysteria2",
+      "weight": -15
     },
     {
       "field": "security",
       "value": "none",
-      "weight": -8
+      "weight": -5
     },
     {
-      "field": "protocol",
-      "value": "trojan",
-      "weight": 2
+      "field": "port",
+      "value": "8443",
+      "weight": -3
     }
   ],
-  "comment": "Понижаем приоритет hysteria2 и none, повышаем приоритет vless и reality"
+  "comment": "Пользователям в России рекомендуется использовать vless и reality для повышения приоритета, а hysteria2 и none для понижения"
 }
