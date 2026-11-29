@@ -25,6 +25,9 @@ import ipaddress
 import json
 import os
 import re
+import socket
+import time
+import urllib.request
 from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -42,6 +45,17 @@ PRIOR = 3.0            # сглаживание долей
 PROTOS = ("vless", "vmess", "trojan", "hysteria2", "hy2")
 TS = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}):(\d{2});")
 IP_RE = re.compile(r"^\d+\.\d+\.\d+\.\d+$")
+
+
+def find_file(default, name):
+    """Путь по умолчанию, а если там нет файла, то поиск файла с таким именем по всему репозиторию."""
+    if os.path.exists(default):
+        return default
+    for root, dirs, files in os.walk(ROOT):
+        dirs[:] = [d for d in dirs if d not in (".git", "node_modules")]
+        if name in files:
+            return os.path.join(root, name)
+    return default
 
 
 def load_json(path):
@@ -72,10 +86,10 @@ def load_measurements():
     return rows
 
 
-def load_rkn_ranges():
+def load_rkn_ranges(path=RKN_FILE):
     ranges = []
     try:
-        f = open(RKN_FILE, "r", encoding="utf-8")
+        f = open(path, "r", encoding="utf-8")
     except OSError:
         return None
     with f:
@@ -109,14 +123,44 @@ def in_ranges(merged, ip):
     return i >= 0 and merged[i][0] <= x <= merged[i][1]
 
 
-def load_tspu_asns():
-    data = load_json(TSPU_FILE)
+def load_tspu_asns(path=TSPU_FILE):
+    data = load_json(path)
     if data is None:
         return None
-    nums = set(re.findall(r"AS(\d+)", json.dumps(data), re.IGNORECASE))
-    if isinstance(data, dict):
-        nums |= {k for k in data if str(k).isdigit()}
+    nums = set(re.findall(r"(?<!\d)(\d{3,7})(?!\d)", json.dumps(data)))
     return nums or None
+
+
+def fetch_asn_info(hosts):
+    """Если output/asn_info.json нет, берём сеть и признак датацентра в ip-api.com (пакетами по 100)."""
+    socket.setdefaulttimeout(3)
+    ips = {}
+    for h in hosts:
+        if IP_RE.match(h):
+            ips[h] = h
+        else:
+            try:
+                ips[h] = socket.gethostbyname(h)
+            except OSError:
+                pass
+    uniq = sorted(set(ips.values()))
+    res = {}
+    for i in range(0, len(uniq), 100):
+        chunk = uniq[i:i + 100]
+        body = json.dumps([{"query": ip, "fields": "status,query,as,hosting"} for ip in chunk]).encode("utf-8")
+        req = urllib.request.Request("http://ip-api.com/batch", data=body,
+                                     headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = json.loads(r.read().decode("utf-8"))
+        except Exception as e:
+            print("ip-api.com недоступен: %s" % e)
+            break
+        for d in data:
+            if d.get("status") == "success":
+                res[d.get("query")] = {"asn": (d.get("as") or "").split(" ")[0], "hosting": bool(d.get("hosting"))}
+        time.sleep(4)          # лимит бесплатного тарифа: 15 запросов в минуту
+    return {h: res[ip] for h, ip in ips.items() if ip in res}
 
 
 def asn_number(info):
@@ -270,11 +314,17 @@ def main():
         print("Нет строк с датой в lte_results.txt")
         return
     rows.sort(key=lambda r: r["day"])      # стабильная сортировка: порядок внутри дня сохраняется
-    ctx = {"asn": load_json(ASN_FILE) or {}, "probe": load_json(PROBE_FILE) or {},
-           "rkn": load_rkn_ranges(), "tspu": load_tspu_asns()}
+    paths = {"asn": find_file(ASN_FILE, "asn_info.json"), "probe": find_file(PROBE_FILE, "ru_probe.json"),
+             "rkn": find_file(RKN_FILE, "rkn_blocked_cidr.txt"), "tspu": find_file(TSPU_FILE, "tspu_asn.json")}
+    ctx = {"asn": load_json(paths["asn"]) or {}, "probe": load_json(paths["probe"]) or {},
+           "rkn": load_rkn_ranges(paths["rkn"]), "tspu": load_tspu_asns(paths["tspu"])}
     for k, label in (("asn", "сети серверов (asn_info.json)"), ("probe", "ответ российских точек (ru_probe.json)"),
                      ("rkn", "список РКН (rkn_blocked_cidr.txt)"), ("tspu", "сети ТСПУ (tspu_asn.json)")):
-        print("Источник %s: %s" % (label, "есть" if ctx[k] else "НЕТ, сигнал пропущен"))
+        if ctx[k]:
+            print("Источник %s: есть (%s, записей %d)" % (label, os.path.relpath(paths[k], ROOT), len(ctx[k])))
+        else:
+            print("Источник %s: НЕТ, сигнал пропущен (искали: %s, существует: %s)" % (
+                label, os.path.relpath(paths[k], ROOT), "да" if os.path.exists(paths[k]) else "нет"))
     if not isinstance(ctx["probe"], dict):
         ctx["probe"] = {}
     before = [r for r in rows if r["day"] < SPLIT_DAY]
