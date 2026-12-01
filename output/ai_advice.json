@@ -2,44 +2,44 @@
   "rules": [
     {
       "field": "protocol",
-      "value": "vless",
-      "weight": 10
-    },
-    {
-      "field": "security",
-      "value": "reality",
-      "weight": 8
-    },
-    {
-      "field": "port",
-      "value": "443",
-      "weight": 12
-    },
-    {
-      "field": "country",
-      "value": "🇺🇸",
-      "weight": 6
-    },
-    {
-      "field": "protocol",
       "value": "hysteria2",
-      "weight": -15
-    },
-    {
-      "field": "security",
-      "value": "none",
-      "weight": -5
-    },
-    {
-      "field": "port",
-      "value": "8443",
-      "weight": 4
+      "weight": -10
     },
     {
       "field": "country",
       "value": "🇷🇺",
-      "weight": -8
+      "weight": -5
+    },
+    {
+      "field": "security",
+      "value": "none",
+      "weight": -3
+    },
+    {
+      "field": "port",
+      "value": "443",
+      "weight": 5
+    },
+    {
+      "field": "protocol",
+      "value": "vless",
+      "weight": 3
+    },
+    {
+      "field": "security",
+      "value": "reality",
+      "weight": 2
+    },
+    {
+      "field": "country",
+      "value": "🇺🇸",
+      "weight": 1
+    },
+    {
+      "field": "port",
+      "value": "8443",
+      "weight": 1
     }
   ],
-  "comment": "Пользователям в России рекомендуется использовать vless и reality на порту 443, но избегать hysteria2 и серверов в России"
+  "comment": "Понижаем приоритет hysteria2 и серверов в России, повышаем приоритет серверов с протоколом vless и безопасностью reality"
 }
