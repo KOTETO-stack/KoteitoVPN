@@ -13,13 +13,36 @@
   },
   {
    "type": "trojan",
-   "tag": "🇺🇸 США Санта-Клара",
-   "server": "167.88.61.193",
+   "tag": "🇸🇪 Швеция Стокгольм",
+   "server": "sw100.marshonet.store",
+   "server_port": 8228,
+   "password": "pHLdtRnEC5stYZvt9GqMyMYx215AskPW",
+   "transport": {
+    "type": "grpc",
+    "service_name": "trgrpc"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "sw100.marshonet.store",
+    "alpn": [
+     "h2"
+    ],
+    "utls": {
+     "enabled": true,
+     "fingerprint": "random"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "trojan",
+   "tag": "🇺🇸 США Ашберн",
+   "server": "66.163.122.30",
    "server_port": 443,
    "password": "0ab6c98dae3b48e8b9c4a776b6c9c19a",
    "tls": {
     "enabled": true,
-    "server_name": "browseseniorrolesandenhanceyourcareertoday.com",
+    "server_name": "resources.searchnationwidecareerchangehelperandguidancetoday.com",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
@@ -30,20 +53,19 @@
   {
    "type": "trojan",
    "tag": "🇨🇦 Канада Торонто",
-   "server": "104.21.0.8",
-   "server_port": 443,
-   "password": "8deb189a-3aed-4865-843b-b72dae954c46",
+   "server": "104.17.128.1",
+   "server_port": 2096,
+   "password": "auto",
    "transport": {
     "type": "ws",
-    "path": "/",
+    "path": "/azadnet-5o5.pages.dev/?ed=2560",
     "headers": {
-     "Host": "api.85s.me"
+     "Host": "azadnet-5o5.pages.dev"
     }
    },
    "tls": {
     "enabled": true,
-    "server_name": "api.85s.me",
-    "insecure": true,
+    "server_name": "azadnet-5o5.pages.dev",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
@@ -76,72 +98,72 @@
   },
   {
    "type": "vless",
-   "tag": "🇩🇪 ФРГ Франкфурт",
-   "server": "93.123.85.230",
+   "tag": "🇳🇱 Нидерланды Керкраде",
+   "server": "164.37.224.230",
    "server_port": 443,
-   "uuid": "07df3711-07a1-4649-9a61-3f16cb931d02",
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
    "packet_encoding": "xudp",
    "transport": {
     "type": "grpc",
-    "service_name": "43f41cd7fee0"
+    "service_name": "7d5abcd7d8a1"
    },
    "tls": {
     "enabled": true,
-    "server_name": "ec7a81g.de19.h1clayd.click",
+    "server_name": "961ec0g.nl13.h1clayd.click",
     "utls": {
      "enabled": true,
-     "fingerprint": "chrome"
+     "fingerprint": "edge"
     },
     "reality": {
      "enabled": true,
-     "public_key": "shUbIWcBJdXaDzO80KqTU9exgMarUCOiiZ56Dwl7XVU",
-     "short_id": "7a8e24da4eb2c1b5"
+     "public_key": "xn7KVKS5MOnsFrYrEeRS04JssBCOxh12rxegaDFyGkA",
+     "short_id": "6d289ff0f47c0aac"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇳🇱 Нидерланды Харлем",
-   "server": "51.158.206.86",
-   "server_port": 23576,
-   "uuid": "48ff2b70-e180-582f-8866-d9a2edeed5f5",
+   "tag": "🇬🇧 Британия Пимлико",
+   "server": "194.147.88.91",
+   "server_port": 20116,
+   "uuid": "cc84e386-b814-4cc8-bef1-a0732da9a6b3",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "fuck.rkn",
+    "server_name": "betmenvpn.store",
     "utls": {
      "enabled": true,
-     "fingerprint": "chrome"
+     "fingerprint": "edge"
     },
     "reality": {
      "enabled": true,
-     "public_key": "1y5h2FGWKXTJ9xLPCqPo6Mw7RxoZzh6fGkEQKNxpZ3s",
-     "short_id": "01"
+     "public_key": "vKicZlVpd7651wM2KZDhGiltH0Hip9US32q83VQYMiA",
+     "short_id": "c8ac2d3510a3907b"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇬🇧 Британия Сити",
-   "server": "136.176.68.34",
-   "server_port": 443,
-   "uuid": "dbf3f074-3b18-43f3-b82a-debd8c879c69",
+   "tag": "🇲🇽 Мексика Монтеррей",
+   "server": "40.233.14.223",
+   "server_port": 61263,
+   "uuid": "5445f463-c444-47f7-aeb6-9800b6f89715",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "www.apple.com",
+    "server_name": "www.cloudflare.com",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "Jcm0TjP_kw-KmJoiG5EGyY5sQ9RGeqlX9Ajd3ZCnSAo",
-     "short_id": "a6040129ad7f4b74"
+     "public_key": "U7t4RFE9MSMtC-o1DoJ8pYzKMfgVpTg6ZhTTknBrVkU",
+     "short_id": "1f2519bb96e5589c"
     },
     "record_fragment": true
    }
@@ -149,16 +171,13 @@
   {
    "type": "vless",
    "tag": "🇸🇬 Сингапур Сингапур",
-   "server": "172.104.186.185",
+   "server": "139.162.20.241",
    "server_port": 443,
-   "uuid": "87ff88cc-5c1f-4f46-86b8-c43f55b71dd2",
+   "uuid": "7f0270f9-1abc-4c4f-960d-0a23e32f1eb8",
    "packet_encoding": "xudp",
    "transport": {
     "type": "ws",
-    "path": "/ws",
-    "headers": {
-     "Host": "itunes.apple.com"
-    }
+    "path": "/ws"
    },
    "tls": {
     "enabled": true,
@@ -169,8 +188,8 @@
     },
     "reality": {
      "enabled": true,
-     "public_key": "xGPjO2ukRsGiMm-vAzcLcFYu5ivYe2paztFS64q3Bkw",
-     "short_id": "b29516da"
+     "public_key": "fG1u2AZj5pgSNWO3MBmkoY6K61xBwnuYX3_z1fSeR0o",
+     "short_id": "640c807d"
     },
     "record_fragment": true
    }
@@ -216,24 +235,24 @@
   },
   {
    "type": "vless",
-   "tag": "🇪🇸 Испания Мадрид",
-   "server": "185.18.250.2",
+   "tag": "🇨🇷 Коста-Рика Позос",
+   "server": "190.93.245.175",
    "server_port": 443,
-   "uuid": "167d7768-2f0a-4f9d-86e0-81514362c189",
+   "uuid": "2ea2719c-23e1-4cde-b192-c8652d55d9e5",
    "packet_encoding": "xudp",
    "transport": {
     "type": "ws",
-    "path": "/LF5LdoZelHLG07nl",
+    "path": "/ws",
     "headers": {
-     "Host": "worker3.biwir20896.workers.dev"
+     "Host": "cfnode-11ivy8.pages.dev"
     }
    },
    "tls": {
     "enabled": true,
-    "server_name": "worker3.biwir20896.workers.dev",
+    "server_name": "cfnode-11ivy8.pages.dev",
     "utls": {
      "enabled": true,
-     "fingerprint": "firefox"
+     "fingerprint": "chrome"
     },
     "record_fragment": true
    }
@@ -252,13 +271,13 @@
   },
   {
    "type": "trojan",
-   "tag": "🇿🇦 ЮАР Исандо",
-   "server": "139.84.231.142",
+   "tag": "🇩🇪 ФРГ Франкфурт",
+   "server": "193.108.119.29",
    "server_port": 443,
    "password": "0ab6c98dae3b48e8b9c4a776b6c9c19a",
    "tls": {
     "enabled": true,
-    "server_name": "explorecareerpathsandunlockprofessionalsuccesstoday.com",
+    "server_name": "blog.iloverussia2026.com",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
@@ -268,20 +287,20 @@
   },
   {
    "type": "trojan",
-   "tag": "🇨🇷 Коста-Рика Позос",
-   "server": "190.93.246.83",
+   "tag": "🇭🇺 Венгрия Будапешт",
+   "server": "141.11.202.143",
    "server_port": 443,
-   "password": "GanNiNiangJiBai-Gun",
+   "password": "1vkFHbQX_gN1U8V8jVc",
    "transport": {
     "type": "ws",
-    "path": "/",
+    "path": "/trojan-ws",
     "headers": {
-     "Host": "ganniniang-hahaha.pages.dev"
+     "Host": "mhpanel.kigaping.com"
     }
    },
    "tls": {
     "enabled": true,
-    "server_name": "ganniniang-hahaha.pages.dev",
+    "server_name": "mhpanel.kigaping.com",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
@@ -291,31 +310,92 @@
   },
   {
    "type": "vless",
-   "tag": "🇻🇳 Вьетнам Ханой",
-   "server": "150.95.109.109",
-   "server_port": 2086,
-   "uuid": "b83faafc-cbb7-4655-99d4-2c4c39a49d1b",
-   "packet_encoding": "xudp"
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Даллас",
-   "server": "198.44.36.240",
+   "tag": "🇩🇪 Германия Берлин",
+   "server": "edge.bookmai.com",
    "server_port": 443,
-   "uuid": "b8313816-3f2a-4b25-9b4c-8a7d5e2c1f90",
+   "uuid": "b9bfa54d-bc44-4592-a6d6-89a9665d286f",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "www.openssl.org",
+    "server_name": "mother-earth.fyi",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "Y2SUCiQ1A_8rRNr922vBfXLghaFmjbnWGZcMXoSKKFo",
-     "short_id": "6ba85179e30d4fc2"
+     "public_key": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
+     "short_id": ""
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇺🇸 США Нью-Йорк",
+   "server": "45.144.112.55",
+   "server_port": 443,
+   "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "yahoo.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
+     "short_id": "c39cc7310a"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 Германия Франкфурт",
+   "server": "50.117.15.225",
+   "server_port": 443,
+   "uuid": "67eb6b17-7797-4ded-bf52-423c4c5f6cbd",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "www.foxsports.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "G7bpUPFSW28-oE6ff8qZac1_apU6PiJ-GHmi7tAPDSY",
+     "short_id": "91af08b1ce1f"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 ФРГ Берлин",
+   "server": "9.247.23.209",
+   "server_port": 443,
+   "uuid": "b9bfa54d-bc44-4592-a6d6-89a9665d286f",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "mother-earth.fyi",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
+     "short_id": ""
     },
     "record_fragment": true
    }
@@ -344,506 +424,23 @@
   },
   {
    "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 2",
-   "server": "172.233.129.172",
+   "tag": "🇬🇧 Британия Сити",
+   "server": "94.183.179.64",
    "server_port": 443,
-   "uuid": "40a4b915-5e6f-4316-9bb1-e899f30608e3",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/ws",
-    "headers": {
-     "Host": "itunes.apple.com"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "itunes.apple.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "LWfC_chpo4uDtzJ9VVnuTcf6zTzWKx-LCJAE2Ltl7h4",
-     "short_id": "5818adc3"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 3",
-   "server": "172.239.67.142",
-   "server_port": 443,
-   "uuid": "b0d814b5-7232-4fe9-9ce9-e552c9abbae8",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/ws",
-    "headers": {
-     "Host": "itunes.apple.com"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "itunes.apple.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "Knpni0SBmL6d1nGWtqmHRDsOQvQxcD2Wd0eOf2KZtgs",
-     "short_id": "ba356a45"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 4",
-   "server": "72.249.202.27",
-   "server_port": 443,
-   "uuid": "4e4f1f70-5e56-4a76-bb9d-db087f4690c4",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/tyxyws",
-    "headers": {
-     "Host": "jp3.yohototo.top"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "jp3.yohototo.top",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 5",
-   "server": "172.236.233.130",
-   "server_port": 443,
-   "uuid": "a663dc28-28dc-4f97-9665-6ac215c8e567",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/ws"
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "itunes.apple.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "4wXbhUoSy9s9bGy9PaK18XVTTw3wXkBDjEusiMHaMB4",
-     "short_id": "53908445"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Сент-Луис",
-   "server": "207.244.243.12",
-   "server_port": 443,
-   "uuid": "a33f9fb8-51bb-46d0-8d3a-6b54fdc15943",
+   "uuid": "372931d3-91c5-4564-b79c-041302de9a17",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "www.cloudflare.com",
+    "server_name": "gb2.soshelper.space",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "7pnL_m6XftDfRH5Lue-2zI1a0XWg-xcQd5F8m5lqChg",
-     "short_id": "d5f348390b201e86"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 6",
-   "server": "199.7.140.201",
-   "server_port": 443,
-   "uuid": "a52ac672-0f5f-4070-b8fd-6b5685fc8004",
-   "packet_encoding": "xudp",
-   "tls": {
-    "enabled": true,
-    "server_name": "www.cloudflare.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "LRAkgKlj5BPtVAGEIZfO5LvDZ5Eg91X0CBKIYhBC1jE",
-     "short_id": ""
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 7",
-   "server": "172.236.238.71",
-   "server_port": 443,
-   "uuid": "10c27b32-441b-4e73-9987-33b66298ca50",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/ws",
-    "headers": {
-     "Host": "itunes.apple.com"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "itunes.apple.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "pdd8WbKVyeQOAGdDTzBxRGdote46rGljB7ZSuUsTAhw",
-     "short_id": "2419337b"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Санта-Клара 2",
-   "server": "149.28.195.227",
-   "server_port": 443,
-   "uuid": "26524cce-d514-4014-a426-365fb266a14d",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/danfeng?ed=2560",
-    "headers": {
-     "Host": "xy1ej.stream-node-us.danfeng.qzz.io"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "xy1ej.stream-node-us.danfeng.qzz.io",
-    "alpn": [
-     "http/1.1"
-    ],
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇬🇧 Великобритания Лондон",
-   "server": "195.206.235.110",
-   "server_port": 443,
-   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "grpc",
-    "service_name": "204adda7e3da"
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "717252g.nl8.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "PD8Jdlg3xB9QY--jwQjp8PFPzCS8-Oryw6-HWBcHMFU",
-     "short_id": "d3bd772514c87d28"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 8",
-   "server": "64.178.113.127",
-   "server_port": 443,
-   "uuid": "4e4f1f70-5e56-4a76-bb9d-db087f4690c4",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/tyxyws",
-    "headers": {
-     "Host": "jp3.yohototo.top"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "jp3.yohototo.top",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇺🇸 США Лос-Анджелес 9",
-   "server": "172.235.40.143",
-   "server_port": 443,
-   "uuid": "44fd6b93-9cc5-4ca1-9c2d-77a6497eaf7c",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/ws",
-    "headers": {
-     "Host": "itunes.apple.com"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "itunes.apple.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "JbbnGIAzXawujJHGI4QWdKMGDi01uSjyasC3VhpMMQU",
-     "short_id": "f0d46c7f"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇬🇧 Великобритания Лондон 2",
-   "server": "195.206.235.74",
-   "server_port": 443,
-   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "grpc",
-    "service_name": "7d5abcd7d8a1"
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "961ec0g.nl13.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "xn7KVKS5MOnsFrYrEeRS04JssBCOxh12rxegaDFyGkA",
-     "short_id": "6d289ff0f47c0aac"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇬🇧 Великобритания Лондон 3",
-   "server": "82.39.171.12",
-   "server_port": 443,
-   "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "yahoo.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
-     "short_id": "c39cc7310a"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 Германия Франкфурт",
-   "server": "201.4.100.9",
-   "server_port": 443,
-   "uuid": "cc84e386-b814-4cc8-bef1-a0732da9a6b3",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "betmenvpn.store",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "D2vgGR7KojsxONEWfX5P-zLnM_wNuYx0eeI5s3wjcHA",
-     "short_id": "29ec2393169cc890"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇬🇧 Великобритания Лондон 4",
-   "server": "195.206.235.119",
-   "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "8a2e72t.nl11.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇨🇦 Канада Торонто 2",
-   "server": "104.26.12.54",
-   "server_port": 443,
-   "uuid": "53bbdad4-2f4e-45db-8df4-fa491a6a7227",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/?Telegram---PLANB_NET---PLANB_NET---PLANB_NET---PLANB_NET",
-    "headers": {
-     "Host": "freeceshi6.frii.site"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "freeceshi6.frii.site",
-    "alpn": [
-     "http/1.1"
-    ],
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇨🇦 Канада Торонто 3",
-   "server": "172.67.76.128",
-   "server_port": 443,
-   "uuid": "7b102311-43fd-4e8f-877e-8090623c101d",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/Telegram馃嚚馃嚦 @VPNine1",
-    "headers": {
-     "Host": "vp58.cc.cd"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "vp58.cc.cd",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇨🇦 Канада Торонто 4",
-   "server": "104.27.56.173",
-   "server_port": 443,
-   "uuid": "50414e45-4c5f-5a45-5553-c67e6a7b76e9",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/stream/PANEL_ZEUS/c67e6a7b76e9",
-    "headers": {
-     "Host": "kwzu1yelu3ms.ouzrzee5u7rs.workers.dev"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "kwzu1yelu3ms.ouzrzee5u7rs.workers.dev",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇨🇦 Канада Торонто 5",
-   "server": "172.64.229.133",
-   "server_port": 443,
-   "uuid": "d342d11e-d224-4463-b982-532309285094",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/",
-    "headers": {
-     "Host": "ccc.010304.xyz"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "ccc.010304.xyz",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇨🇦 Канада Торонто 6",
-   "server": "104.17.118.171",
-   "server_port": 443,
-   "uuid": "2ea2719c-23e1-4cde-b192-c8652d55d9e5",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/ws",
-    "headers": {
-     "Host": "cfnode-11ivy8.pages.dev"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "cfnode-11ivy8.pages.dev",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
+     "public_key": "9UG9zvrDpiPgY_J0dvB-n10ygEw3FzJ2qT8PFtITUBE",
+     "short_id": "e06e30590f288e0f"
     },
     "record_fragment": true
    }
@@ -851,300 +448,22 @@
   {
    "type": "vless",
    "tag": "🇩🇪 ФРГ Дюссельдорф",
-   "server": "45.129.242.56",
+   "server": "144.31.159.104",
    "server_port": 443,
-   "uuid": "ebdfaf99-41d8-4e48-8196-d54510ffb556",
+   "uuid": "e9e44c8f-44e1-450f-806d-f0dca6d7dc95",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "www.cloudflare.com",
+    "server_name": "de-dus3.probe.geomyip.com",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "YURKlEQ3rap4KOXXGsVFZyYev2oDU2gCEbNTXPdKWRY",
-     "short_id": "abcdef"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 ФРГ Берлин",
-   "server": "191.44.118.152",
-   "server_port": 443,
-   "uuid": "8c0676ea-ac9f-4de5-9c6f-b0de31e38704",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "node-de.webstealing.cc",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "9-1h5QIACA5yQlzJDGh5ag_n4cvNhH4n6Ca2y3HDBjc",
-     "short_id": "b07db271aacb7c23"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇵🇱 Польша Варшава",
-   "server": "201.58.178.197",
-   "server_port": 443,
-   "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "lesson4.schoolpizorbz.xyz",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "EUuZAVtneL8O7MgjETmHvOyInaxqJu2RD6hiFQdDPwk",
-     "short_id": "0df067145606c0b0"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇳🇱 Нидерланды Амстердам",
-   "server": "213.183.61.3",
-   "server_port": 443,
-   "uuid": "5c9c01b2-91dd-44d9-90de-318e9c94308d",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "addons.mozilla.org",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "edge"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "fRlMN6pm9Lh15w9jRZAmTWlScyx2bzTDu00D8UFKUio",
-     "short_id": "ba4f3f60"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇯🇵 Япония Шибуя",
-   "server": "jpg1radio.jumpernode.site",
-   "server_port": 443,
-   "uuid": "f45ccbaa-521d-4d3a-a4e7-13a3094f2b90",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "www.cdn.amazon.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "dtNeCNIcRgs8_EKIJg_oTJEsiA8KBU-QaE1yVpkoX0I",
-     "short_id": "949ddd6bacbc"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇦🇱 Албания Тирана",
-   "server": "79.182.70.245",
-   "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "8a2e72t.nl11.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇬🇧 Соединенное Королевство Сити",
-   "server": "uk-lon1.connect.accessboy.com",
-   "server_port": 443,
-   "uuid": "ee0a6b97-4dc1-0018-8b16-95a42c917158",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "uk-lon1.connect.accessboy.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "1TtWNQhTJr_3H7-ypMw4EiLzVxy22AzUtMiE5JmQMl4",
-     "short_id": "1c5869a95671bcb0"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇹🇼 Тайвань Тайбэй",
-   "server": "85.237.207.221",
-   "server_port": 443,
-   "uuid": "b59bcb5b-5150-4c6b-9227-681886197014",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "dl.google.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "lJz7AGWUC-ZTEIJaU5y1GRrROWJ9J_VzQRyrYPmOygs",
-     "short_id": "fd2fa5e06670120b"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇳🇱 Нидерланды Керкраде",
-   "server": "164.37.224.245",
-   "server_port": 443,
-   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "grpc",
-    "service_name": "7d5abcd7d8a1"
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "961ec0g.nl13.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "edge"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "xn7KVKS5MOnsFrYrEeRS04JssBCOxh12rxegaDFyGkA",
-     "short_id": "6d289ff0f47c0aac"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇷🇴 Румыния Бухарест",
-   "server": "13.141.36.43",
-   "server_port": 443,
-   "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "6bf329t.nl18.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "p35RUaaaItuoyNiCrLpGeStBUpEJMSiZ2AajdfhhmiM",
-     "short_id": "92aee92130b46fe2"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇮🇪 Ирландия Дублин",
-   "server": "83.141.74.58",
-   "server_port": 443,
-   "uuid": "5c9c01b2-91dd-44d9-90de-318e9c94308d",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "addons.mozilla.org",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "edge"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "OPqpiPHg4PwPwe4au_D_CtON_mhEbih5ccYcAjY-Zz4",
-     "short_id": "c4e18b88"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 ФРГ Франкфурт 2",
-   "server": "189.24.115.30",
-   "server_port": 443,
-   "uuid": "3a1c6827-72a1-4d1c-9413-44109ff815f4",
-   "packet_encoding": "xudp",
-   "tls": {
-    "enabled": true,
-    "server_name": "navi.bankrate.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "UT9tFQOdy54SeW_tg-XQN3QkGYoWUpO_88XFXijkrXc",
-     "short_id": "2da72ce6"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇰🇷 Республика Корея Сеул",
-   "server": "w.fugui.us",
-   "server_port": 443,
-   "uuid": "21096a6d-88df-49c7-8882-d09e73b4da95",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "w.fugui.us",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "J2yp_4F_8h4hHTntLf3URZRrdScOhOPOt1ct9LZJ5n4",
-     "short_id": "9cab9354c40d5f68"
+     "public_key": "_qbAH1nbdBTl7EsYWoMoC8P2jsWCXS1zqHSfSPN5QgQ",
+     "short_id": "5f4e4dbe7f1bc6f0"
     },
     "record_fragment": true
    }
@@ -1174,192 +493,6 @@
   },
   {
    "type": "vless",
-   "tag": "🇳🇱 Нидерланды Амстердам 2",
-   "server": "9.247.54.228",
-   "server_port": 443,
-   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "grpc",
-    "service_name": "204adda7e3da"
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "717252g.nl8.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "PD8Jdlg3xB9QY--jwQjp8PFPzCS8-Oryw6-HWBcHMFU",
-     "short_id": "d3bd772514c87d28"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 ФРГ Франкфурт 3",
-   "server": "153.52.85.198",
-   "server_port": 443,
-   "uuid": "26843758-24de-4f76-b5d0-624038e353c4",
-   "packet_encoding": "xudp",
-   "tls": {
-    "enabled": true,
-    "server_name": "15d7fft.nl11.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "xv6OUZcyzEHXFMTfumuJH-1Rd4NQ0cdmWikek4mm0m4",
-     "short_id": "c71118d9399fb8c2"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇬🇧 Британия Лондон",
-   "server": "132.243.163.125",
-   "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "4935e4t.de25.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "MzgB17ZFbKqs8pbC3EscTzHid_ENc-k_Cp6nXl-2knw",
-     "short_id": "6976d670818644cc"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 Германия Франкфурт 2",
-   "server": "193.148.253.75",
-   "server_port": 443,
-   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
-   "packet_encoding": "xudp",
-   "tls": {
-    "enabled": true,
-    "server_name": "f0d7aft.nl13.h1clayd.click",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "kkCGiCQCKnkozJR1KKCRNtmdBECmThCgI9VSv7iDcWI",
-     "short_id": "8956c57cb4c4f8d2"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇦🇺 Австралия Сидней",
-   "server": "au-syd1.connect.accessboy.com",
-   "server_port": 443,
-   "uuid": "ee0a6b97-4dc1-4a38-8b16-95a42c917158",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "au-syd1.connect.accessboy.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "1TtWNQhTJr_3H7-ypMw4EiLzVxy22AzUtMiE5JmQMl4",
-     "short_id": "1c5869a95671bcb0"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇮🇪 Ирландия Дублин 2",
-   "server": "83.141.70.167",
-   "server_port": 443,
-   "uuid": "8c0676ea-ac9f-4de5-9c6f-b0de31e38704",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "ch.primarymaster.online",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "rS6r3PZQHZp31tnOmJAuCme4xJgsak_JsZ5hTPwpuiY",
-     "short_id": "8b8dd8a1c0c468d3"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇬🇧 Соединенное Королевство Лондон",
-   "server": "104.164.82.74",
-   "server_port": 443,
-   "uuid": "b9bfa54d-bc44-4592-a6d6-89a9665d286f",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "mother-earth.fyi",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
-     "short_id": ""
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇪🇸 Испания Мадрид 2",
-   "server": "195.96.132.175",
-   "server_port": 443,
-   "uuid": "bf14dc50-e9f2-49fd-8642-620446edeafb",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/",
-    "headers": {
-     "Host": "v9-eim.pages.dev"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "v9-eim.pages.dev",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
    "tag": "🇨🇭 Швейцария Женева",
    "server": "45.90.59.15",
    "server_port": 443,
@@ -1383,557 +516,217 @@
   },
   {
    "type": "vless",
-   "tag": "🇳🇪 Нигер Ниамей",
-   "server": "196.196.148.76",
+   "tag": "🇪🇪 Эстония Таллин",
+   "server": "89.106.88.11",
    "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "8a2e72t.nl20.h1clayd.shop",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇵🇱 Польша Варшава 2",
-   "server": "81.90.24.204",
-   "server_port": 443,
-   "uuid": "372931d3-91c5-4564-b79c-041302de9a17",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "pl4.soshelper.space",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "9UG9zvrDpiPgY_J0dvB-n10ygEw3FzJ2qT8PFtITUBE",
-     "short_id": "e06e30590f288e0f"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇯🇵 Япония Токио 2",
-   "server": "45.129.8.204",
-   "server_port": 443,
-   "uuid": "4e4f1f70-5e56-4a76-bb9d-db087f4690c4",
+   "uuid": "0ed9418b-e687-4c2d-8869-7e368c44887e",
    "packet_encoding": "xudp",
    "transport": {
-    "type": "ws",
-    "path": "/tyxyws",
-    "headers": {
-     "Host": "jp3.yohototo.top"
-    }
+    "type": "grpc",
+    "service_name": "grpc"
    },
    "tls": {
     "enabled": true,
-    "server_name": "jp3.yohototo.top",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 ФРГ Эшборн",
-   "server": "5.252.26.141",
-   "server_port": 443,
-   "uuid": "12755d63-ea77-4c60-ad26-0d83ae7a2fed",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "wargaming.net",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "HuZZ87NzDQOGG3y3uvvEI-CVssXarfLE1x52DR2gNDU",
-     "short_id": "47627d90f0ae48eb"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇳🇱 Нидерланды Амстердам 3",
-   "server": "144.31.203.145",
-   "server_port": 443,
-   "uuid": "f4b08bf1-d9bd-4755-aa88-ba922282c608",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "nemicro543.aidating.am",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "MAcch2LXcj3xo0ZZQIBvxS4GptpZ9ipzFNNn2BUa6mg",
-     "short_id": "a54ec85c94547b17"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 ФРГ Франкфурт 4",
-   "server": "179.254.115.118",
-   "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "8a2e72t.nl11.h1clayd.click",
+    "server_name": "ee11.own-homelab.cloud",
     "utls": {
      "enabled": true,
      "fingerprint": "firefox"
     },
     "reality": {
      "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
+     "public_key": "4XnNIGFrNW2uKqvNJly-X_J52O_SDOdWwejuGQU_IAs",
+     "short_id": "05c0787b9357f4a8"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇳🇿 Новая Зеландия Веллингтон",
-   "server": "114.23.136.104",
+   "tag": "🇫🇷 Франция Страсбург",
+   "server": "163.245.42.56",
    "server_port": 443,
-   "uuid": "817b61c8-9bf0-4365-8a52-e43dfad274a6",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/",
-    "headers": {
-     "Host": "shin-ra.ccwu.cc"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "shin-ra.ccwu.cc",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇨🇭 Швейцария Женева 2",
-   "server": "91.214.190.127",
-   "server_port": 443,
-   "uuid": "8197b9b9-8945-460f-99c9-325ef8a8a7c3",
+   "uuid": "b9bfa54d-bc44-4592-a6d6-89a9665d286f",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "ch1.gofizzin.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "edge"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "3fcmILwQG2sbwo58XW9Z1lziNQXmAFwUglFuXQFePRI",
-     "short_id": "95da6299f1"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇮🇹 Италия Милан",
-   "server": "217.60.57.76",
-   "server_port": 8443,
-   "uuid": "d6f86ea2-e932-4ee8-aa54-e5203d42c173",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "glyphs.larchstatic.com",
+    "server_name": "mother-earth.fyi",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "17-fqcIIoH1zjdxdokN-V7uOGx4aHzggiApZKyLXqQM",
-     "short_id": "c41e35299956dfb4"
+     "public_key": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
+     "short_id": ""
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇳🇱 Нидерланды Амстердам 4",
-   "server": "212.192.3.113",
-   "server_port": 9543,
-   "uuid": "920b3cd9-4f82-4669-bbd2-d4a28b9052c6",
+   "tag": "🇬🇧 Великобритания Лондон",
+   "server": "195.206.235.232",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
    "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "storage.yandexcloud.net",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "M6Ck7wUfOLhQl4582CBnaXwscPEP6SCpdEkUDzoj4Fc",
-     "short_id": "123abcdf"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 Германия Франкфурт 3",
-   "server": "132.243.242.244",
-   "server_port": 9543,
-   "uuid": "920b3cd9-4f82-4669-bbd2-d4a28b9052c6",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "storage.yandexcloud.net",
+    "server_name": "5d0319t.nl7.h1clayd.click",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "M6Ck7wUfOLhQl4582CBnaXwscPEP6SCpdEkUDzoj4Fc",
-     "short_id": "123abcdf"
+     "public_key": "l-GzBDuNuhnjxoRlZqKvT7jAt_sbVAxhGFsAttO5kXs",
+     "short_id": "361d0dd59c70516f"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇩🇪 Германия Франкфурт 4",
-   "server": "132.243.242.40",
-   "server_port": 9543,
-   "uuid": "920b3cd9-4f82-4669-bbd2-d4a28b9052c6",
+   "tag": "🇹🇷 Турция Стамбул",
+   "server": "153.56.229.218",
+   "server_port": 443,
+   "uuid": "26843758-24de-4f76-b5d0-624038e353c4",
    "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "storage.yandexcloud.net",
+    "server_name": "71b840t.de7.h1clayd.click",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "M6Ck7wUfOLhQl4582CBnaXwscPEP6SCpdEkUDzoj4Fc",
-     "short_id": "123abcdf"
+     "public_key": "3wFF83gtIA0sXj-6GGCAa--oQbSr0MVUj0FBc-0QmiE",
+     "short_id": "e572b6579ea525d4"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇬🇧 Британия Честер",
-   "server": "nl-pool-rw-04.hpdata.click",
+   "tag": "🇺🇸 США Нью-Йорк 2",
+   "server": "169.40.42.74",
    "server_port": 443,
-   "uuid": "12755d63-ea77-4c60-ad26-0d83ae7a2fed",
+   "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "wargaming.net",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "8O5GUxAy3ZldRJKKW6WirDwVYZNGY7ZS4b1sMeE8OSw",
-     "short_id": "7df9182c9163d8f3"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇳🇱 Нидерланды Амстердам 5",
-   "server": "86.54.28.75",
-   "server_port": 443,
-   "uuid": "44ae52b9-76fc-444d-8e43-186b4384b80a",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "www.apple.com",
+    "server_name": "yahoo.com",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "PryGoq51ilG0eLUPl9i0xCvmk1xpwkyFSr_tG4GNLlU",
-     "short_id": "1d86d17709852910"
+     "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
+     "short_id": "c39cc7310a"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇸🇬 Сингапур Сингапур 2",
-   "server": "140.245.113.33",
+   "tag": "🇳🇱 Нидерланды Меппел",
+   "server": "2.59.183.167",
    "server_port": 443,
-   "uuid": "f4ca59b2-767d-3425-8dfc-95a96a0e6802",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "learn.microsoft.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "tF9nKF6amexok5wKbieQ2QRKQI5_ZTFE6MUj1hUBBkY",
-     "short_id": "c940a3b6d60b8611"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇸🇪 Швеция Стокгольм",
-   "server": "136.148.208.221",
-   "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "8a2e72t.nl20.h1clayd.shop",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "firefox"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇵🇱 Польша Варшава 3",
-   "server": "h-pl.ok-habits.xyz",
-   "server_port": 443,
-   "uuid": "259ec8bc-5a6b-4b33-8a71-c40e8d150c24",
+   "uuid": "301d514e-4aa0-47b0-ba44-a0cb891cd52f",
    "packet_encoding": "xudp",
    "tls": {
     "enabled": true,
-    "server_name": "1.4.8.8",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "fNfokzklCF4l_c8k8PciOCjm5ecNoF_sNLjEtaO-xzI",
-     "short_id": "db04ce8bdb8900f1"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇩🇪 ФРГ Дюссельдорф 2",
-   "server": "144.31.159.104",
-   "server_port": 443,
-   "uuid": "e9e44c8f-44e1-450f-806d-f0dca6d7dc95",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "de-dus3.probe.geomyip.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "_qbAH1nbdBTl7EsYWoMoC8P2jsWCXS1zqHSfSPN5QgQ",
-     "short_id": "5f4e4dbe7f1bc6f0"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇳🇱 Нидерланды Ейгелшовен",
-   "server": "130.12.242.106",
-   "server_port": 443,
-   "uuid": "bc058e69-0444-4c7b-98da-bd67f0b143da",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "deepl.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "reality": {
-     "enabled": true,
-     "public_key": "vnjp7zIK2H3CGdjSis_79KXqS6IG-opmpbETPUD-EC8",
-     "short_id": "15affa0af66dfc79"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇨🇦 Канада Монреаль",
-   "server": "66.163.113.197",
-   "server_port": 443,
-   "uuid": "03fcc618-b93d-6796-6aed-8a38c975d581",
-   "packet_encoding": "xudp",
-   "tls": {
-    "enabled": true,
-    "server_name": "kuruish.org",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇸🇰 Словакия Братислава",
-   "server": "196.245.153.114",
-   "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
-   "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
-   "tls": {
-    "enabled": true,
-    "server_name": "7aa271t.es9.h1clayd.click",
+    "server_name": "www.samsung.com",
     "utls": {
      "enabled": true,
      "fingerprint": "random"
     },
     "reality": {
      "enabled": true,
-     "public_key": "ZSmetD4e9QG5CiXhniHg5HJB68L4kwbgAkJmMHtVwEE",
-     "short_id": "42426c882c5fcd41"
+     "public_key": "OZVjfQBboTDTBw0baMFqzVPsVUI4FNQmspTEb0b0zW4",
+     "short_id": "a1b2c3d4"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇬🇧 Британия Лондон 2",
-   "server": "132.243.163.174",
+   "tag": "🇺🇸 США Майами",
+   "server": "45.61.186.3",
    "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
+   "uuid": "140d6fc9-2c6d-41bd-a487-182b52c0184f",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "8a2e72t.nl11.h1clayd.click",
+    "server_name": "caissuers.microsoft.com",
     "utls": {
      "enabled": true,
-     "fingerprint": "firefox"
+     "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
+     "public_key": "rA1BaV8FUcTMs25jXCZkUV3DG0-NQEFmvVHdPlUXAHI",
+     "short_id": "d898752d58acbfe0"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇱🇹 Литва Шяуляй",
-   "server": "lt.memepn.com",
+   "tag": "🇺🇸 США Нью-Йорк 3",
+   "server": "169.40.42.202",
    "server_port": 443,
-   "uuid": "f69e272f-e0e5-4e9d-b180-5be63930cde9",
+   "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "lt.memepn.com",
+    "server_name": "yahoo.com",
     "utls": {
      "enabled": true,
-     "fingerprint": "firefox"
+     "fingerprint": "ios"
     },
     "reality": {
      "enabled": true,
-     "public_key": "drl7nndYdfzZY1aQ0eUAWmNV0nsHig2uDnu9siy9biQ",
-     "short_id": "868419504747f6de"
+     "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
+     "short_id": "c39cc7310a"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇳🇱 Нидерланды Амстердам 6",
-   "server": "45.86.61.133",
+   "tag": "🇺🇸 США Нью-Йорк 4",
+   "server": "169.40.42.89",
    "server_port": 443,
-   "uuid": "e2f3ddd0-10f1-421f-b684-4c943986da65",
+   "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "deepl.com",
+    "server_name": "yahoo.com",
     "utls": {
      "enabled": true,
-     "fingerprint": "qq"
+     "fingerprint": "ios"
     },
     "reality": {
      "enabled": true,
-     "public_key": "GwjzHvbNB5Wn6Jj7E3WSc5pc32bjeJCvv9yf0ibDnRs",
-     "short_id": "15affa0af66dfc79"
+     "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
+     "short_id": "c39cc7310a"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇰🇷 Республика Корея Сеул 2",
-   "server": "8.220.198.29",
+   "tag": "🇺🇸 США Сент-Луис",
+   "server": "207.244.243.12",
    "server_port": 443,
-   "uuid": "91d2a8f3-6eb0-4b6a-a8f7-0beabcf06fb7",
+   "uuid": "a33f9fb8-51bb-46d0-8d3a-6b54fdc15943",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
@@ -1945,38 +738,70 @@
     },
     "reality": {
      "enabled": true,
-     "public_key": "8hnBOcqsETW6u3TchfqlE0Y7wZ002v60fPlFM1qrww4",
-     "short_id": "ad9e6079"
+     "public_key": "7pnL_m6XftDfRH5Lue-2zI1a0XWg-xcQd5F8m5lqChg",
+     "short_id": "d5f348390b201e86"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇩🇪 Германия Потсдам",
-   "server": "8a2e72t.nl20.h1clayd.shop",
+   "tag": "🇺🇸 США Нью-Йорк 5",
+   "server": "169.40.42.35",
    "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
+   "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "8a2e72t.nl20.h1clayd.shop",
+    "server_name": "yahoo.com",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
+     "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
+     "short_id": "c39cc7310a"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "trojan",
+   "tag": "🇺🇸 США Атланта",
+   "server": "216.152.156.212",
+   "server_port": 443,
+   "password": "0ab6c98dae3b48e8b9c4a776b6c9c19a",
+   "tls": {
+    "enabled": true,
+    "server_name": "courses.healthcarejobshubenhancemedicalprofessionalskillstoday.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "trojan",
+   "tag": "🇺🇸 США Чикаго",
+   "server": "216.152.155.54",
+   "server_port": 443,
+   "password": "0ab6c98dae3b48e8b9c4a776b6c9c19a",
+   "tls": {
+    "enabled": true,
+    "server_name": "learn.nextjobopportunityandclaimyouridealrole.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇪🇪 Эстония Таллин",
+   "tag": "🇪🇪 Эстония Таллин 2",
    "server": "89.106.88.30",
    "server_port": 443,
    "uuid": "0ed9418b-e687-4c2d-8869-7e368c44887e",
@@ -2002,163 +827,23 @@
   },
   {
    "type": "vless",
-   "tag": "🇵🇱 Польша Варшава 4",
-   "server": "45.194.66.177",
-   "server_port": 443,
-   "uuid": "352a250d-080b-47b5-b7db-f9f8fa31c551",
+   "tag": "🇺🇸 США Нью-Йорк 6",
+   "server": "38.91.101.196",
+   "server_port": 52014,
+   "uuid": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "31tawwo0.virtual-network.lol",
+    "server_name": "cloudflare.com",
     "utls": {
      "enabled": true,
-     "fingerprint": "firefox"
+     "fingerprint": "random"
     },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇹🇼 Тайвань Чжанхуа",
-   "server": "59.125.69.23",
-   "server_port": 443,
-   "uuid": "c1c04450-bf71-4049-ad0c-9cf6d94d9f1f",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/81574b6b-c9d7-44a0-b83d-dad56e8cb530"
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "ty986gfazs.cainiaohub.xyz",
-    "insecure": true,
-    "utls": {
+    "reality": {
      "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇧🇷 Бразилия Сан-Паулу",
-   "server": "108.158.198.3",
-   "server_port": 443,
-   "uuid": "5663bd0f-9d67-4cbe-8cfc-4be6d2f7ca6c",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/",
-    "headers": {
-     "Host": "dkfsoyk9ju2as.cloudfront.net"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "dkfsoyk9ju2as.cloudfront.net",
-    "alpn": [
-     "http/1.1"
-    ],
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇳🇱 Нидерланды Амстердам 7",
-   "server": "167.17.70.66",
-   "server_port": 443,
-   "uuid": "364D2D52-E61E-4E52-80EC-2BC6BDF15349",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/700gvl",
-    "headers": {
-     "Host": "fr-free.fastestrelay.com"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "fr-free.fastestrelay.com",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇯🇵 Япония Токио 3",
-   "server": "62.106.70.68",
-   "server_port": 443,
-   "uuid": "4e4f1f70-5e56-4a76-bb9d-db087f4690c4",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/tyxyws",
-    "headers": {
-     "Host": "jp3.yohototo.top"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "jp3.yohototo.top",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇸🇬 Сингапур Сингапур 3",
-   "server": "45.66.128.2",
-   "server_port": 443,
-   "uuid": "5d7b401c-78fa-4254-872e-6d42bf7e75ec",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/picture/lessonsfp=chrome",
-    "headers": {
-     "Host": "v1n3.11676767.xyz"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "v1n3.11676767.xyz",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
-    },
-    "record_fragment": true
-   }
-  },
-  {
-   "type": "vless",
-   "tag": "🇯🇵 Япония Токио 4",
-   "server": "188.253.123.71",
-   "server_port": 7239,
-   "uuid": "6075f095-f88e-46d8-b2ef-baad356f481a",
-   "packet_encoding": "xudp",
-   "transport": {
-    "type": "ws",
-    "path": "/@Marisa_kristi",
-    "headers": {
-     "Host": "9-7u3b6e.wzkija0v0du4yhk6jfyfafml3nh22kne.workers.dev"
-    }
-   },
-   "tls": {
-    "enabled": true,
-    "server_name": "9-7u3b6e.wzkija0v0du4yhk6jfyfafml3nh22kne.workers.dev",
-    "utls": {
-     "enabled": true,
-     "fingerprint": "chrome"
+     "public_key": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
+     "short_id": "d4b7e8c1a9f2b3e5"
     },
     "record_fragment": true
    }
@@ -2191,21 +876,44 @@
   },
   {
    "type": "vless",
-   "tag": "🇨🇿 Чехия Прага",
-   "server": "45.151.183.22",
-   "server_port": 443,
-   "uuid": "50414e45-4c5f-5a45-5553-3071eec0f693",
+   "tag": "🇺🇸 США Нью-Йорк 7",
+   "server": "38.91.101.135",
+   "server_port": 52014,
+   "uuid": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
    "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "cloudflare.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "random"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
+     "short_id": "d4b7e8c1a9f2b3e5"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "trojan",
+   "tag": "🇨🇦 Канада Торонто 2",
+   "server": "104.21.0.8",
+   "server_port": 443,
+   "password": "8deb189a-3aed-4865-843b-b72dae954c46",
    "transport": {
     "type": "ws",
-    "path": "/stream/PANEL_ZEUS/3071eec0f693",
+    "path": "/",
     "headers": {
-     "Host": "kaz6ivemuqus.kszt2te3u7ts.workers.dev"
+     "Host": "api.85s.me"
     }
    },
    "tls": {
     "enabled": true,
-    "server_name": "kaz6ivemuqus.kszt2te3u7ts.workers.dev",
+    "server_name": "api.85s.me",
+    "insecure": true,
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
@@ -2215,35 +923,1082 @@
   },
   {
    "type": "vless",
-   "tag": "🇪🇪 Эстония Таллин 2",
-   "server": "13.143.239.253",
+   "tag": "🇷🇴 Румыния Бухарест",
+   "server": "13.141.36.10",
    "server_port": 443,
-   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
    "packet_encoding": "xudp",
-   "flow": "xtls-rprx-vision",
    "tls": {
     "enabled": true,
-    "server_name": "8a2e72t.nl11.h1clayd.click",
+    "server_name": "5d0319t.nl7.h1clayd.click",
     "utls": {
      "enabled": true,
      "fingerprint": "chrome"
     },
     "reality": {
      "enabled": true,
-     "public_key": "VZS639V1i-35g7VXb9EoTYL-Srm7858sxcvFAunncmA",
-     "short_id": "8d0d0679f42ffd98"
+     "public_key": "l-GzBDuNuhnjxoRlZqKvT7jAt_sbVAxhGFsAttO5kXs",
+     "short_id": "361d0dd59c70516f"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇭🇰 Гонконг, Особый Административный Район Китая Гонконг 2",
-   "server": "8.217.1.203",
-   "server_port": 8443,
-   "uuid": "8b17beac-b143-447d-aa68-14cbb121a602",
+   "tag": "🇬🇧 Великобритания Лондон 2",
+   "server": "195.206.235.74",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "7d5abcd7d8a1"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "961ec0g.nl13.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "xn7KVKS5MOnsFrYrEeRS04JssBCOxh12rxegaDFyGkA",
+     "short_id": "6d289ff0f47c0aac"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам",
+   "server": "150.251.141.246",
+   "server_port": 443,
+   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
    "packet_encoding": "xudp",
    "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "7aa271t.es1.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "ZSmetD4e9QG5CiXhniHg5HJB68L4kwbgAkJmMHtVwEE",
+     "short_id": "42426c882c5fcd41"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇬🇧 Великобритания Лондон 3",
+   "server": "82.39.171.12",
+   "server_port": 443,
+   "uuid": "d65cc14c-f53f-4fe2-b262-97856601319c",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "yahoo.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "e2RLf57Li_-MDZGE9ss1BWPgP54mqRb5PfXhW2jcVVg",
+     "short_id": "c39cc7310a"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇧🇾 Беларусь Минск",
+   "server": "79.182.70.192",
+   "server_port": 443,
+   "uuid": "26843758-24de-4f76-b5d0-624038e353c4",
+   "packet_encoding": "xudp",
+   "tls": {
+    "enabled": true,
+    "server_name": "15d7fft.nl11.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "xv6OUZcyzEHXFMTfumuJH-1Rd4NQ0cdmWikek4mm0m4",
+     "short_id": "c71118d9399fb8c2"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇫🇷 Франция Париж 2",
+   "server": "13.141.37.243",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "204adda7e3da"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "717252g.nl8.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "PD8Jdlg3xB9QY--jwQjp8PFPzCS8-Oryw6-HWBcHMFU",
+     "short_id": "d3bd772514c87d28"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇫🇷 Франция Париж 3",
+   "server": "13.141.37.245",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "204adda7e3da"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "717252g.nl8.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "PD8Jdlg3xB9QY--jwQjp8PFPzCS8-Oryw6-HWBcHMFU",
+     "short_id": "d3bd772514c87d28"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 Германия Берлин 2",
+   "server": "153.52.84.98",
+   "server_port": 443,
+   "uuid": "ea759639-a58c-4c46-8e0b-4cc834bf6658",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "steam-videos.cc",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "SbVKOEMjK0sIlbwg4akyBg5mL5KZwwB-ed4eEE7YnRc",
+     "short_id": ""
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Керкраде 3",
+   "server": "164.37.224.245",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "7d5abcd7d8a1"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "961ec0g.nl13.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "edge"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "xn7KVKS5MOnsFrYrEeRS04JssBCOxh12rxegaDFyGkA",
+     "short_id": "6d289ff0f47c0aac"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 ФРГ Берлин 2",
+   "server": "83.243.86.189",
+   "server_port": 443,
+   "uuid": "cd78f948-69a7-43e6-b1b3-fa09eba50d5d",
+   "packet_encoding": "xudp",
+   "tls": {
+    "enabled": true,
+    "server_name": "www.tradingview.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "jfPQXsfvAIZNCDFvW_W3n3Akt6HJv1GD6XaWSApmPGk",
+     "short_id": "3d6eb45b18abfd6a"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇫🇷 Франция Париж 4",
+   "server": "13.141.37.2",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "204adda7e3da"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "717252g.nl8.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "PD8Jdlg3xB9QY--jwQjp8PFPzCS8-Oryw6-HWBcHMFU",
+     "short_id": "d3bd772514c87d28"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 3",
+   "server": "172.64.148.193",
+   "server_port": 443,
+   "uuid": "5dc15e15-f285-4a9d-959b-0e4fbdd77b63",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/?ed",
+    "headers": {
+     "Host": "powered-by-surena.configfarsi695fce27aa549.workers.dev"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "powered-by-surena.configfarsi695fce27aa549.workers.dev",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам 2",
+   "server": "87.199.205.28",
+   "server_port": 443,
+   "uuid": "501a2da5-cb22-4a3f-915e-e3b821d1d62d",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "vkvd754.okcdn.ru",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "W-9zyiOq287RtXVTZlTFbSDJ0Mx8joyBLJoA7ZE7eBw",
+     "short_id": "ef1d3554c652a436"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам 3",
+   "server": "31.77.13.166",
+   "server_port": 443,
+   "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "lesson199.schoolpizorbz.xyz",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "qq"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "A5D9W1U_YVaCPc6cA_geNgLmUDZfhUqGdDlfUd3qQww",
+     "short_id": "d9bf3ab5fe0e4360"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам 4",
+   "server": "31.77.13.2",
+   "server_port": 443,
+   "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "lesson67.schoolpizorbz.xyz",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "I935dNNphFajETA83ynOilN61A0RRgzoZFF-6pZSu3Q",
+     "short_id": "afd0d3b703f1ed70"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 ФРГ Франкфурт 2",
+   "server": "77.221.157.45",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "7d5abcd7d8a1"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "961ec0g.nl13.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "xn7KVKS5MOnsFrYrEeRS04JssBCOxh12rxegaDFyGkA",
+     "short_id": "6d289ff0f47c0aac"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 4",
+   "server": "104.17.158.113",
+   "server_port": 443,
+   "uuid": "7b102311-43fd-4e8f-877e-8090623c101d",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/Telegram馃嚚馃嚦+@VPNine1",
+    "headers": {
+     "Host": "vp58.cc.cd"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "vp58.cc.cd",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 5",
+   "server": "104.27.56.173",
+   "server_port": 443,
+   "uuid": "50414e45-4c5f-5a45-5553-c67e6a7b76e9",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/stream/PANEL_ZEUS/c67e6a7b76e9",
+    "headers": {
+     "Host": "kwzu1yelu3ms.ouzrzee5u7rs.workers.dev"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "kwzu1yelu3ms.ouzrzee5u7rs.workers.dev",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 6",
+   "server": "104.16.10.72",
+   "server_port": 443,
+   "uuid": "4e4f1f70-5e56-4a76-bb9d-db087f4690c4",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/tyxyws",
+    "headers": {
+     "Host": "jp3.yohototo.top"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "jp3.yohototo.top",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 7",
+   "server": "172.67.134.136",
+   "server_port": 443,
+   "uuid": "fa45096d-bed0-ad80-c773-23c300000003",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/",
+    "headers": {
+     "Host": "xo3ubk-c97eql-n2d4a9.shoameni17.workers.dev"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "xo3ubk-c97eql-n2d4a9.shoameni17.workers.dev",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 8",
+   "server": "172.67.68.157",
+   "server_port": 443,
+   "uuid": "53bbdad4-2f4e-45db-8df4-fa491a6a7227",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/?Telegram---PLANB_NET---PLANB_NET---PLANB_NET---PLANB_NET",
+    "headers": {
+     "Host": "freeceshi6.frii.site"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "freeceshi6.frii.site",
+    "alpn": [
+     "http/1.1"
+    ],
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇵🇱 Польша Варшава",
+   "server": "201.58.178.197",
+   "server_port": 443,
+   "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "lesson4.schoolpizorbz.xyz",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "EUuZAVtneL8O7MgjETmHvOyInaxqJu2RD6hiFQdDPwk",
+     "short_id": "0df067145606c0b0"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇭 Швейцария Женева 2",
+   "server": "91.214.190.127",
+   "server_port": 443,
+   "uuid": "8197b9b9-8945-460f-99c9-325ef8a8a7c3",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "ch1.gofizzin.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "edge"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "3fcmILwQG2sbwo58XW9Z1lziNQXmAFwUglFuXQFePRI",
+     "short_id": "95da6299f1"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 9",
+   "server": "104.16.111.102",
+   "server_port": 443,
+   "uuid": "4e4f1f70-5e56-4a76-bb9d-db087f4690c4",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/tyxyws",
+    "headers": {
+     "Host": "jp3.yohototo.top"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "jp3.yohototo.top",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 ФРГ Франкфурт 3",
+   "server": "153.52.85.198",
+   "server_port": 443,
+   "uuid": "26843758-24de-4f76-b5d0-624038e353c4",
+   "packet_encoding": "xudp",
+   "tls": {
+    "enabled": true,
+    "server_name": "15d7fft.nl11.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "xv6OUZcyzEHXFMTfumuJH-1Rd4NQ0cdmWikek4mm0m4",
+     "short_id": "c71118d9399fb8c2"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇸🇰 Словакия Братислава",
+   "server": "196.245.153.111",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "tls": {
+    "enabled": true,
+    "server_name": "76574ct.nl8.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "9zW5lTDbs9svY-lzlPp-pq0j2Sr6g031SY0E-3xSHDc",
+     "short_id": "2ca59bdc5121f921"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇸🇰 Словакия Братислава 2",
+   "server": "196.245.153.156",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "tls": {
+    "enabled": true,
+    "server_name": "f0d7aft.nl17.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "kkCGiCQCKnkozJR1KKCRNtmdBECmThCgI9VSv7iDcWI",
+     "short_id": "8956c57cb4c4f8d2"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇫🇮 Финляндия Хельсинки",
+   "server": "2.27.122.255",
+   "server_port": 443,
+   "uuid": "e307f400-d65e-4afd-bfe2-9a54deca5678",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "sun9-37.userapi.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "Uig-31Ux76EreEvx8Ntb0BwS1TkUGbu0LcsQsiAH6wg",
+     "short_id": "d52d3ecf49447c2a"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 Германия Потсдам",
+   "server": "45.86.158.111",
+   "server_port": 443,
+   "uuid": "018cc321-b683-400c-84df-9f94fc14e44f",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "c3f5cb9e.fi23.h1clayd.shop",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "IPe3TKJ84tWTMFnJH2ZtO93O_F548wzGKcs2Q00aCn4",
+     "short_id": "aaf5efcafe9a1b1e"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам 5",
+   "server": "45.86.61.133",
+   "server_port": 443,
+   "uuid": "e2f3ddd0-10f1-421f-b684-4c943986da65",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "deepl.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "qq"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "GwjzHvbNB5Wn6Jj7E3WSc5pc32bjeJCvv9yf0ibDnRs",
+     "short_id": "15affa0af66dfc79"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇱🇻 Латвия Рига",
+   "server": "94.183.234.245",
+   "server_port": 443,
+   "uuid": "5de0c218-0138-45d8-94d2-c2c3f37a1a6d",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "www.bing.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "qq"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "tfFzmbVByvoZxxIEUiHMv22_k0-nQz00L0XjU0bd_Fc",
+     "short_id": "7f1e29593aa94ad1"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇫🇷 Франция Сюрен",
+   "server": "159.60.146.82",
+   "server_port": 443,
+   "uuid": "e98a123b-7a6f-444d-985d-ad2c389a85ec",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/ws?ip=159.60.146.82:443",
+    "headers": {
+     "Host": "flow-vault-hiizyn.pages.dev"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "flow-vault-hiizyn.pages.dev",
+    "alpn": [
+     "http/1.1"
+    ],
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "trojan",
+   "tag": "🇩🇪 ФРГ Франкфурт 4",
+   "server": "193.108.119.15",
+   "server_port": 443,
+   "password": "0ab6c98dae3b48e8b9c4a776b6c9c19a",
+   "tls": {
+    "enabled": true,
+    "server_name": "courses.iloverussia2026.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "trojan",
+   "tag": "🇪🇸 Испания Мадрид",
+   "server": "66.163.118.166",
+   "server_port": 443,
+   "password": "0ab6c98dae3b48e8b9c4a776b6c9c19a",
+   "tls": {
+    "enabled": true,
+    "server_name": "learn.discovergreatjobsandadvanceyourcareer.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇦🇷 Аргентина Риачо Хе-Хе",
+   "server": "186.122.177.79",
+   "server_port": 443,
+   "uuid": "8197b9b9-8945-460f-99c9-325ef8a8a7c3",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "ar1.gofizz.in",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "pBEW9XYZQsXxjgt44pCQcxoEOe-B1CdxaTdTnL2QhAA",
+     "short_id": "a5d67406"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "trojan",
+   "tag": "🇪🇸 Испания Мадрид 2",
+   "server": "66.163.118.62",
+   "server_port": 443,
+   "password": "0ab6c98dae3b48e8b9c4a776b6c9c19a",
+   "tls": {
+    "enabled": true,
+    "server_name": "courses.discovergreatjobsandadvanceyourcareer.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 Германия Потсдам 2",
+   "server": "45.86.158.235",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "204adda7e3da"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "717252g.nl8.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "PD8Jdlg3xB9QY--jwQjp8PFPzCS8-Oryw6-HWBcHMFU",
+     "short_id": "d3bd772514c87d28"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇷🇴 Румыния Бухарест 2",
+   "server": "13.141.36.63",
+   "server_port": 443,
+   "uuid": "4201786b-d99b-4147-a5f0-20d47acddb81",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "4935e4t.de25.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "MzgB17ZFbKqs8pbC3EscTzHid_ENc-k_Cp6nXl-2knw",
+     "short_id": "6976d670818644cc"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇪🇪 Эстония Таллин 3",
+   "server": "13.143.239.6",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "204adda7e3da"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "717252g.nl8.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "PD8Jdlg3xB9QY--jwQjp8PFPzCS8-Oryw6-HWBcHMFU",
+     "short_id": "d3bd772514c87d28"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇦🇺 Австралия Канберра",
+   "server": "196.242.10.38",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "grpc",
+    "service_name": "5b79e8a94241"
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "15b171g.nl7.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "zbz--PMjcIC4Ggr3j-ibDf0fzXRTj0lM_HzjPJyMkVE",
+     "short_id": "50a749f0eccb628c"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇩🇪 ФРГ Франкфурт 5",
+   "server": "94.156.122.124",
+   "server_port": 8443,
+   "uuid": "a23ac1b5-6644-4140-901f-bb5b2d509578",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "www.google.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "m8NlVgma3zCfxdXIzMreVvi_O4c2-lZqPh_9UHOsM1I",
+     "short_id": "e9f4f534fd"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам 6",
+   "server": "103.249.132.107",
+   "server_port": 443,
+   "uuid": "5e610f80-fc6a-479d-8621-b672355b96a1",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/",
+    "headers": {
+     "Host": "cf-1rm.pages.dev"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "cf-1rm.pages.dev",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇵🇱 Польша Варшава 2",
+   "server": "201.58.178.207",
+   "server_port": 443,
+   "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "lesson2.schoolpizorbz.xyz",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "S8sWDQftwzUiNredawkRmbDxar70w2uX3y1EJISvQBo",
+     "short_id": "fd417540c0fab072"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇫🇮 Финляндия Хельсинки 2",
+   "server": "31.77.17.137",
+   "server_port": 443,
+   "uuid": "e894c08a-fecc-46f5-bf03-c95d0274c79d",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "lesson6.schoolpizorbz.xyz",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "kEtGermhVoTO4QWTy88C6Y52xDqOyR9f3bxR2oWqUA8",
+     "short_id": "32772060abd44e31"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇪 Нигер Ниамей",
+   "server": "196.196.148.85",
+   "server_port": 443,
+   "uuid": "cda0862a-0f87-4be9-8ed8-1d0c9e382839",
+   "packet_encoding": "xudp",
+   "tls": {
+    "enabled": true,
+    "server_name": "5d0319t.nl7.h1clayd.click",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "l-GzBDuNuhnjxoRlZqKvT7jAt_sbVAxhGFsAttO5kXs",
+     "short_id": "361d0dd59c70516f"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇵🇱 Польша Варшава 3",
+   "server": "h-pl.ok-habits.xyz",
+   "server_port": 443,
+   "uuid": "259ec8bc-5a6b-4b33-8a71-c40e8d150c24",
+   "packet_encoding": "xudp",
+   "tls": {
+    "enabled": true,
+    "server_name": "1.4.8.8",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "fNfokzklCF4l_c8k8PciOCjm5ecNoF_sNLjEtaO-xzI",
+     "short_id": "db04ce8bdb8900f1"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇪🇸 Испания Мадрид 3",
+   "server": "212.227.235.66",
+   "server_port": 2053,
+   "uuid": "06b21aa9-65fe-4896-b0b6-a72182e1ed8a",
+   "packet_encoding": "xudp",
    "tls": {
     "enabled": true,
     "server_name": "www.apple.com",
@@ -2253,16 +2008,16 @@
     },
     "reality": {
      "enabled": true,
-     "public_key": "74P0QFvaK6B13rHsxR_t0lqRlg4YLuORD4VaHr5Jd38",
-     "short_id": "0bf55f64"
+     "public_key": "vXr6yPHRK6IKYGTf5sKTBAbdQg3OJWeDFemYUFYXlTU",
+     "short_id": "385366c80310403d"
     },
     "record_fragment": true
    }
   },
   {
    "type": "vless",
-   "tag": "🇹🇷 Турция Стамбул",
-   "server": "153.56.229.218",
+   "tag": "🇫🇮 Финляндия Хельсинки 3",
+   "server": "196.196.204.137",
    "server_port": 443,
    "uuid": "26843758-24de-4f76-b5d0-624038e353c4",
    "packet_encoding": "xudp",
@@ -2277,6 +2032,210 @@
      "enabled": true,
      "public_key": "3wFF83gtIA0sXj-6GGCAa--oQbSr0MVUj0FBc-0QmiE",
      "short_id": "e572b6579ea525d4"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇱🇹 Литва Шяуляй",
+   "server": "lt.memepn.com",
+   "server_port": 443,
+   "uuid": "f69e272f-e0e5-4e9d-b180-5be63930cde9",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "lt.memepn.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "drl7nndYdfzZY1aQ0eUAWmNV0nsHig2uDnu9siy9biQ",
+     "short_id": "868419504747f6de"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам 7",
+   "server": "212.192.3.113",
+   "server_port": 9543,
+   "uuid": "920b3cd9-4f82-4669-bbd2-d4a28b9052c6",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "storage.yandexcloud.net",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "M6Ck7wUfOLhQl4582CBnaXwscPEP6SCpdEkUDzoj4Fc",
+     "short_id": "123abcdf"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇭 Швейцария Цюрих",
+   "server": "186.190.215.47",
+   "server_port": 52014,
+   "uuid": "652c1a22-1b2a-42f0-8b01-16de5ca99da3",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "cloudflare.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "random"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "JUkCK2CiHZ92Em3r49FEwQ8HXflDOnPXYWnrSmDG22s",
+     "short_id": "d4b7e8c1a9f2b3e5"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇨🇦 Канада Торонто 10",
+   "server": "40.233.116.225",
+   "server_port": 443,
+   "uuid": "7b102311-43fd-4e8f-877e-8090623c101d",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/TelegramU0001F1E8U0001F1F3 @VPNine1fp=chrome",
+    "headers": {
+     "Host": "vp58.cc.cd"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "vp58.cc.cd",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇳🇱 Нидерланды Амстердам 8",
+   "server": "212.192.3.222",
+   "server_port": 9543,
+   "uuid": "920b3cd9-4f82-4669-bbd2-d4a28b9052c6",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "storage.yandexcloud.net",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "firefox"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "M6Ck7wUfOLhQl4582CBnaXwscPEP6SCpdEkUDzoj4Fc",
+     "short_id": "123abcdf"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇫🇮 Финляндия Хельсинки 4",
+   "server": "fi3.nucu4ka.space",
+   "server_port": 4443,
+   "uuid": "a7c34591-cc3c-49fb-a270-6f4ef8e12de3",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "bobaibiba.site",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "s4PV1QA4WKqHma7AKJDTzzv5fJLg3b2BtmPVdk_0Qyg",
+     "short_id": "b6e0c5d0f2d5f45d"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇱🇹 Литва Вильнюс",
+   "server": "94.176.237.240",
+   "server_port": 443,
+   "uuid": "5e610f80-fc6a-479d-8621-b672355b96a1",
+   "packet_encoding": "xudp",
+   "transport": {
+    "type": "ws",
+    "path": "/",
+    "headers": {
+     "Host": "cf-1rm.pages.dev"
+    }
+   },
+   "tls": {
+    "enabled": true,
+    "server_name": "cf-1rm.pages.dev",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇵🇱 Польша Варшава 4",
+   "server": "45.194.66.177",
+   "server_port": 443,
+   "uuid": "352a250d-080b-47b5-b7db-f9f8fa31c551",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "31tawwo0.virtual-network.lol",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "record_fragment": true
+   }
+  },
+  {
+   "type": "vless",
+   "tag": "🇸🇪 Швеция Стокгольм 2",
+   "server": "144.31.179.240",
+   "server_port": 2053,
+   "uuid": "87438aed-8cb5-4542-95e3-42b0d7fbb8ef",
+   "packet_encoding": "xudp",
+   "flow": "xtls-rprx-vision",
+   "tls": {
+    "enabled": true,
+    "server_name": "www.samsung.com",
+    "utls": {
+     "enabled": true,
+     "fingerprint": "chrome"
+    },
+    "reality": {
+     "enabled": true,
+     "public_key": "f3Ooz7Yxw4QqQNxddxYG0zOewK8zullgKVTBZxR1a0Y",
+     "short_id": "cc981b746a300649"
     },
     "record_fragment": true
    }
