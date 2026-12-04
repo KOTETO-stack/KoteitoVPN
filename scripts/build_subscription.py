@@ -180,6 +180,8 @@ SITE_REACH_BONUS_MS = 120             # бонус серверам, через 
 RISK_FILE = os.path.join(OUT_DIR, "risk_scores.json")
 RISK_TTL_HOURS = 30                   # старше этого результата риск-модели не учитывается
 RISK_MAX_PENALTY_MS = 150             # максимальный штраф риск-модели: риск 100 = +150 мс к пингу
+LTE_RED_DROP = True                   # сервер с живым красным замером LTE уходит из подписки
+LTE_RED_DROP_MAX_SHARE = 0.4          # красных больше этой доли пула: похоже на проблему сети, не убираем
 
 PROBE_PENALTY_MS = 100                # максимальный штраф за недоступность из РФ (0 = выключено)
 PROBE_TTL_HOURS = 48                  # старше этого результат проверки не учитывается
@@ -1032,6 +1034,29 @@ def drop_rkn_blocked(configs, sig):
     return keep
 
 
+def drop_lte_dead(configs, sig):
+    """Убирает серверы, красные в последнем замере LTE (не мигающие и не ночные):
+    твой замер «к» или «х» = сервер не работает, значит в подписке ему не место.
+    Защита: если красных больше LTE_RED_DROP_MAX_SHARE пула — похоже на общую
+    проблему сети, ничего не убираем."""
+    if sig is None or not LTE_RED_DROP:
+        return configs
+    try:
+        keep, dropped = sig.drop_lte_dead(configs)
+    except Exception as e:
+        print("Удаление красных замеров LTE пропущено: %s" % e)
+        return configs
+    if not dropped:
+        print("Красные замеры LTE: мёртвых серверов 0.")
+        return configs
+    if len(dropped) > LTE_RED_DROP_MAX_SHARE * len(configs):
+        print("Красных замеров LTE слишком много (%d из %d) — похоже на проблему сети, "
+              "ничего не убираю." % (len(dropped), len(configs)))
+        return configs
+    print("Убрано серверов с красным замером LTE: %d (в пуле осталось %d)." % (len(dropped), len(keep)))
+    return keep
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     with open(IN_FILE, "r", encoding="utf-8") as f:
@@ -1049,6 +1074,7 @@ def main():
     print_ooni_operators()
     sig = build_signals(configs, probe)
     configs = drop_rkn_blocked(configs, sig)
+    configs = drop_lte_dead(configs, sig)
     sort_key = make_sort_key(reports, now, probe, sig)
 
     count = max(1, SUBSCRIPTION_COUNT)
@@ -1090,6 +1116,7 @@ def main():
 
     if ai_list:
         ai_list = drop_rkn_blocked(ai_list, sig)
+        ai_list = drop_lte_dead(ai_list, sig)
         reach = load_site_reach()
 
         def ai_sort_key(c):

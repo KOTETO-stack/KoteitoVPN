@@ -35,15 +35,19 @@ def parse_results(path):
             if not line or line.startswith("#"):
                 continue
             p = [x.strip() for x in line.split(";")]
-            if len(p) < 3 or p[1].upper() not in ("G", "R"):
-                print("пропущена строка %d (нужно: метка;G или R;host:port): %s" % (n, line))
+            tag = p[1].upper() if len(p) > 1 else ""
+            if tag == "X":          # х = мёртв даже с фрагментацией: считаем красным
+                tag = "R"
+            if len(p) < 3 or tag not in ("G", "R"):
+                if tag != "F":      # ф = работает с фрагментацией: для основной подписки нейтрально
+                    print("пропущена строка %d (нужно: метка;G или R;host:port): %s" % (n, line))
                 continue
             host, _, port = p[2].rpartition(":")
             if not host or not port.isdigit():
                 print("пропущена строка %d (нет host:port): %s" % (n, line))
                 continue
             rows.append({
-                "tag": p[0], "res": p[1].upper(), "host": host.lower(), "port": int(port),
+                "tag": p[0], "res": tag, "host": host.lower(), "port": int(port),
                 "note": p[3] if len(p) > 3 else "",
             })
     return rows
