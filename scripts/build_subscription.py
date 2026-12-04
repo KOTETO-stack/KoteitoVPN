@@ -757,6 +757,44 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
     return groups, leftovers
 
 
+def make_disjoint(groups, leftovers):
+    """Гарантирует, что подписки не пересекаются: сервер остаётся только в первой
+    подписке, куда попал (повторы закреплённых/экспериментальных серверов
+    убираются из остальных), а освободившиеся места добираются из запасных."""
+    if len(groups) < 2:
+        return 0
+    seen = set()
+    removed = 0
+    for g in groups:
+        keep = []
+        for c in g:
+            base = c["raw"].split("#", 1)[0]
+            if not base:
+                keep.append(c)
+                continue
+            if base in seen:
+                removed += 1
+                continue
+            seen.add(base)
+            keep.append(c)
+        g[:] = keep
+    added = 0
+    for g in groups:
+        target = min(-(-len(g) // 10) * 10, MAX_SERVERS)
+        while len(g) < target and leftovers:
+            c = leftovers.pop(0)
+            base = c["raw"].split("#", 1)[0]
+            if not base or base in seen:
+                continue
+            seen.add(base)
+            g.append(c)
+            added += 1
+    if removed:
+        print(f"Подписки разведены без повторов: убрано пересечений {removed}, "
+              f"добрано из запасных {added}.")
+    return removed
+
+
 def pad_to_ten(group, leftovers):
     """Добивает подписку запасными до круглого десятка. Каждый запасной один раз."""
     target = -(-len(group) // 10) * 10
@@ -1099,6 +1137,13 @@ def main():
         groups = explore.apply(groups, configs, MAX_SERVERS)
     except Exception as e:
         print("Эксперимент (explore.py) пропущен: %s" % e)
+
+    # Подписки без пересечений: закреплённые/экспериментальные серверы остаются
+    # только в первой подписке, остальные получают запасных из того же пула.
+    try:
+        make_disjoint(groups, leftovers)
+    except Exception as e:
+        print("Развятие подписок пропущено: %s" % e)
 
     written = []
     for i, group in enumerate(groups):

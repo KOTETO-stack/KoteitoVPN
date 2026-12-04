@@ -51,6 +51,7 @@ CITY_RU = {
     "council bluffs": "Каунсил-Блафс",
     "the dalles": "Те-Далс",
     "piscataway": "Пискатауэй",
+    "newark": "Ньюарк (Нью-Джерси)",
     "las vegas": "Лас-Вегас",
     "new york": "Нью-Йорк",
     "los angeles": "Лос-Анджелес",
