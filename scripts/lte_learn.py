@@ -35,12 +35,12 @@ def parse(path):
                 continue
             gr = parts[1].strip().upper()
             addr = parts[2].strip()
-            if gr not in ("G", "R") or ":" not in addr:
+            if gr not in ("G", "R", "F", "X") or ":" not in addr:
                 continue
             desc = parts[3] if len(parts) > 3 else ""
             day = m.group(1)
             rows[(day, addr)] = {"day": day, "hour": int(m.group(2)),
-                                 "ok": gr == "G", "addr": addr, "desc": desc}
+                                 "ok": gr in ("G", "F"), "addr": addr, "desc": desc}
     return list(rows.values())
 
 

@@ -614,6 +614,14 @@ class LteLayer:
             rec = self.by_host.get("%s:%s" % (str(c.get("host", "")).strip().lower(), port))
         return rec
 
+    def is_dead(self, c, ip):
+        """True, если последний замер сервера красный (или х = мёртв с фрагментацией),
+        замер не мигающий и не ночной (ночью красное не значит мёртвое)."""
+        rec = self.match(c, ip)
+        if rec is None or rec.get("flaky") or rec.get("last") != "R":
+            return False
+        return not is_night_time(rec.get("t"))
+
     # --- свежесть, закрепление, сводки ---
     def age_days(self, rec):
         t = rec.get("t")
@@ -955,6 +963,19 @@ class Signals:
         keep, dropped = [], []
         for c in configs:
             (dropped if self.blocked(c) else keep).append(c)
+        return keep, dropped
+
+    def drop_lte_dead(self, configs):
+        """Убирает серверы, красные в последнем замере LTE. Возвращает (оставшиеся, убранные)."""
+        if not self.lte.ok:
+            return configs, []
+        keep, dropped = [], []
+        for c in configs:
+            try:
+                dead = self.lte.is_dead(c, self.evaluate(c).get("ip"))
+            except Exception:
+                dead = False
+            (dropped if dead else keep).append(c)
         return keep, dropped
 
     def penalty_ms(self, c):

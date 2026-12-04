@@ -639,7 +639,7 @@ def parse_data_line(line):
     if not line.strip() or line.lstrip().startswith("#"):
         return None
     p = [x.strip() for x in line.split(";")]
-    if len(p) < 3 or p[1].upper() not in ("G", "R"):
+    if len(p) < 3 or p[1].upper() not in ("G", "R", "F", "X"):
         return None
     host, _, port = p[2].rpartition(":")
     if not host or not port.isdigit():

@@ -135,7 +135,7 @@ def load_labels():
         with open(LTE_ARCHIVE_FILE, "r", encoding="utf-8") as f:
             for line in f:
                 parts = line.strip().split(";")
-                if len(parts) >= 3 and parts[1] == "R" and ":" in parts[2]:
+                if len(parts) >= 3 and parts[1] in ("R", "X") and ":" in parts[2]:
                     lte_red.add(parts[2].strip().lower())
     except OSError:
         pass
