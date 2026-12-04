@@ -1,6 +1,6 @@
-KoteitoVPN — авто-подписка для Karing / Hiddyfi
+##KoteitoVPN — авто-подписка для Karing / Hiddyfi
 
-## Быстрый старт (2 минуты)
+## Быстрый старт
 
 1. Поставь приложение: **Karing**, **Hiddyfi** или **V2Box** (App Store / Google Play) — на iPhone и Android.
 2. Добавь подписку: в приложении «+» → «Add profile / Add subscription» → вставь ссылку:
