@@ -108,7 +108,10 @@ OUT_SUB = os.path.join(OUT_DIR, "subscription.txt")
 OUT_READABLE = os.path.join(OUT_DIR, "subscription_readable.txt")
 OUT_SUB_CELLULAR = os.path.join(OUT_DIR, "subscription_cellular.txt")
 OUT_READABLE_CELLULAR = os.path.join(OUT_DIR, "subscription_cellular_readable.txt")
+OUT_SUB_AI = os.path.join(OUT_DIR, "subscription_ai.txt")
+OUT_READABLE_AI = os.path.join(OUT_DIR, "subscription_ai_readable.txt")
 OUT_MOBILE_LIST = os.path.join(OUT_DIR, "subscription_mobile_list.txt")
+AI_MAX_SERVERS = 60                   # максимум серверов в подписке для ИИ
 OUT_COUNTRY_PRIORITY = os.path.join(OUT_DIR, "country_priority.json")
 REPORTS_FILE = os.path.join(OUT_DIR, "server_reports.json")
 OONI_INDEX_FILE = os.path.join(OUT_DIR, "ooni_censorship_index.json")
@@ -128,7 +131,7 @@ TRANSPORT_BONUS_MS = 20               # для type=xhttp/grpc/ws
 CELLULAR_BONUS_MS = 80                # бонус протоколам из CELLULAR_PROTOCOLS
 CELLULAR_PROTOCOLS = set()            # пусто: на LTE дело в серверах, а не в протоколе
 STABLE_TRANSPORTS = {"xhttp", "grpc", "ws"}
-MAX_PER_COUNTRY = 12                  # максимум серверов одной страны в ОДНОЙ подписке
+MAX_PER_COUNTRY = 10                  # максимум серверов одной страны в ОДНОЙ подписке
 EXCLUDED_COUNTRIES = {"RU"}           # серверы внутри России не берём в основной пул
 
 ALLOW_VLESS = True                    # False = vless не берётся совсем
@@ -147,6 +150,36 @@ AI_MAX_BONUS_MS = 150                 # потолок влияния ИИ
 
 MASK_POINT_MS = 10                    # 1 балл маскировки = 10 мс бонуса
 MASK_MAX_BONUS_MS = 40                # потолок влияния оценки маскировки
+
+# Приоритет «незаметных» SNI: у сервера с SNI российского сайта (vk.com, ok.ru, ...)
+# TLS-приветствие выглядит как заход на ВК/Одноклассники, а не на VPN/заблокированный
+# сайт. САМИ КОНФИГИ НЕ МЕНЯЕМ (см. xray_mask.py: подмена SNI ломает серверы) —
+# просто выбираем серверы, у которых SNI уже такой.
+RU_SNI_BONUS_MS = 60                  # бонус серверам с SNI из RU_SNI_HOSTS
+RU_SNI_HOSTS = {
+    "vk.com", "m.vk.com", "userapi.com", "vkvideo.ru", "vk-cdn.net",
+    "ok.ru", "dzen.ru", "ya.ru", "yandex.ru", "mail.ru",
+}
+BLOCKED_SNI_PENALTY_MS = 60           # штраф за SNI сайтов, заблокированных в РФ
+BLOCKED_SNI_HOSTS = {
+    "youtube.com", "www.youtube.com", "googlevideo.com", "instagram.com",
+    "facebook.com", "twitter.com", "x.com", "tiktok.com",
+}
+
+MAX_PER_PORT = 15                     # максимум серверов с ОДНИМ портом в одной подписке (0 = без лимита)
+
+CDN_MOBILE_BONUS_MS = 40              # бонус CDN-серверам (Cloudflare и т.п.) в мобильной добавке
+CDN_ASNS = {"AS13335"}                # Cloudflare
+CDN_NAME_WORDS = ("cloudflare", "google", "amazon", "fastly", "akamai", "gcore")
+CDN_HOST_SUFFIXES = (".workers.dev", ".pages.dev", ".vercel.app", ".deno.dev", ".onrender.com")
+
+SITE_REACH_FILE = os.path.join(OUT_DIR, "site_reach.json")
+SITE_REACH_TTL_HOURS = 30             # старше этого результат проверки сайтов не учитывается
+SITE_REACH_BONUS_MS = 120             # бонус серверам, через которые открывается claude/chatgpt (в ИИ-подписке)
+
+RISK_FILE = os.path.join(OUT_DIR, "risk_scores.json")
+RISK_TTL_HOURS = 30                   # старше этого результата риск-модели не учитывается
+RISK_MAX_PENALTY_MS = 150             # максимальный штраф риск-модели: риск 100 = +150 мс к пингу
 
 PROBE_PENALTY_MS = 100                # максимальный штраф за недоступность из РФ (0 = выключено)
 PROBE_TTL_HOURS = 48                  # старше этого результат проверки не учитывается
@@ -350,7 +383,7 @@ def _is_ip(host: str) -> bool:
 
 def mask_info(c) -> dict:
     """Оценка маскировки по параметрам ссылки."""
-    info = {"score": 0, "vision": False, "insecure": False, "ip_sni": False, "obfs": False}
+    info = {"score": 0, "vision": False, "insecure": False, "ip_sni": False, "obfs": False, "sni": ""}
     raw = c.get("raw", "")
     try:
         u = urllib.parse.urlparse(raw)
@@ -366,6 +399,7 @@ def mask_info(c) -> dict:
     is_hy2 = proto in HY2_SCHEMES or scheme in HY2_SCHEMES
     uses_tls = is_reality or security == "tls" or is_hy2 or proto == "trojan"
     sni = (q.get("sni") or q.get("peer") or q.get("servername") or "").strip()
+    info["sni"] = sni.lower()
 
     if uses_tls:
         if not sni:
@@ -392,6 +426,81 @@ def mask_info(c) -> dict:
         info["score"] += 1
 
     return info
+
+
+def port_of(c):
+    """Порт сервера из ссылки. None — разобрать не удалось."""
+    try:
+        return urllib.parse.urlparse(c.get("raw", "")).port
+    except ValueError:
+        return None
+
+
+def is_cdn_server(c):
+    """True, если сервер за большим CDN (Cloudflare и т.п.) — такие лучше держат
+    мобильные сети: IP не палится как «VPS-хостинг», а фронт выглядит обычным сайтом."""
+    host = ""
+    try:
+        host = (urllib.parse.urlparse(c.get("raw", "")).hostname or "").lower()
+    except ValueError:
+        pass
+    if any(host.endswith(suf) for suf in CDN_HOST_SUFFIXES):
+        return True
+    if str(c.get("net_asn", "") or "").upper() in CDN_ASNS:
+        return True
+    blob = " ".join(str(c.get(k, "") or "") for k in ("net_name", "net_isp")).lower()
+    return any(w in blob for w in CDN_NAME_WORDS)
+
+
+def load_site_reach():
+    """{host:port: {claude: bool, chatgpt: bool, ...}} из последней проверки сайтов.
+    Результат старше SITE_REACH_TTL_HOURS часов не учитывается."""
+    try:
+        with open(SITE_REACH_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        updated = datetime.strptime(data.get("updated", ""), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - updated > timedelta(hours=SITE_REACH_TTL_HOURS):
+            print("Проверка сайтов старше %d часов — не учитываю." % SITE_REACH_TTL_HOURS)
+            return {}
+        results = data.get("results")
+        return results if isinstance(results, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def load_risk():
+    """{host:port: риск 0-100} из риск-модели (risk_model.py).
+    Результат старше RISK_TTL_HOURS часов не учитывается."""
+    try:
+        with open(RISK_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        updated = datetime.strptime(data.get("updated", ""), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - updated > timedelta(hours=RISK_TTL_HOURS):
+            print("Оценки риск-модели старше %d часов — не учитываю." % RISK_TTL_HOURS)
+            return {}
+        scores = data.get("scores")
+        if not isinstance(scores, dict):
+            return {}
+        out = {}
+        for k, r in scores.items():
+            try:
+                out[k] = int((r or {}).get("risk", 0))
+            except (TypeError, ValueError, AttributeError):
+                continue
+        return out
+    except (OSError, ValueError):
+        return {}
+
+
+def addr_key_of(c):
+    """host:port для любой ссылки (в отличие от probe_key — не только vless/trojan)."""
+    try:
+        u = urllib.parse.urlparse(c.get("raw", ""))
+        if not u.hostname or not u.port:
+            return None
+        return "%s:%d" % (u.hostname.lower(), u.port)
+    except ValueError:
+        return None
 
 
 def probe_key(raw: str):
@@ -440,6 +549,11 @@ def probe_penalty_ms(c, probe, now_ts) -> float:
 
 def make_sort_key(reports, now, probe, sig=None):
     pressure = load_ooni_pressure()
+    risk_scores = load_risk()
+    if risk_scores:
+        worst = max(risk_scores.values())
+        print(f"Риск-модель: оценок {len(risk_scores)}, максимальный риск {worst}/100 "
+              f"(штраф до {RISK_MAX_PENALTY_MS} мс).")
     high_pressure = pressure is not None and pressure >= OONI_PRESSURE_THRESHOLD
     multiplier = OONI_HIGH_PRESSURE_MULTIPLIER if high_pressure else 1
     reality_bonus = REALITY_BONUS_MS * multiplier
@@ -459,8 +573,14 @@ def make_sort_key(reports, now, probe, sig=None):
         if c.get("proto") in CELLULAR_PROTOCOLS:
             bonus += cellular_bonus
 
-        mask_bonus = mask_info(c)["score"] * MASK_POINT_MS
+        mi = mask_info(c)
+        mask_bonus = mi["score"] * MASK_POINT_MS
         bonus += max(-MASK_MAX_BONUS_MS, min(MASK_MAX_BONUS_MS, mask_bonus))
+        sni = mi.get("sni", "")
+        if sni in RU_SNI_HOSTS:
+            bonus += RU_SNI_BONUS_MS
+        elif sni in BLOCKED_SNI_HOSTS:
+            bonus -= BLOCKED_SNI_PENALTY_MS
 
         if report_confirmed(c, reports, now):
             bonus += REPORT_BONUS_MS
@@ -469,6 +589,10 @@ def make_sort_key(reports, now, probe, sig=None):
         bonus += max(-AI_MAX_BONUS_MS, min(AI_MAX_BONUS_MS, ai_bonus))
 
         penalty = probe_penalty_ms(c, probe, now_ts)
+
+        risk = risk_scores.get(addr_key_of(c))
+        if risk:
+            penalty += risk * RISK_MAX_PENALTY_MS / 100.0
 
         extra = 0
         if sig is not None:
@@ -559,15 +683,18 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
     groups = [[] for _ in range(n)]
     counts = [dict() for _ in range(n)]
     tspu_counts = [0] * n
+    port_counts = [dict() for _ in range(n)]
     tspu_capped = 0
     leftovers = []
     turn = 0
     for c in pool:
         cc = c.get("country_code", "??")
+        cport = port_of(c)
         is_pin = c["raw"] in pin_set
         is_tspu = (not is_pin) and MAX_TSPU_PER_SUB > 0 and in_tspu(c)
         placed = False
         tspu_blocked = False
+        port_blocked = False
         for step in range(n):
             g = (turn + step) % n
             if len(groups[g]) >= main_limit:
@@ -577,8 +704,14 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
             if is_tspu and tspu_counts[g] >= MAX_TSPU_PER_SUB:
                 tspu_blocked = True
                 continue
+            if (not is_pin) and MAX_PER_PORT > 0 and cport is not None \
+                    and port_counts[g].get(cport, 0) >= MAX_PER_PORT:
+                port_blocked = True
+                continue
             groups[g].append(c)
             counts[g][cc] = counts[g].get(cc, 0) + 1
+            if cport is not None:
+                port_counts[g][cport] = port_counts[g].get(cport, 0) + 1
             if is_tspu:
                 tspu_counts[g] += 1
             turn = (g + 1) % n
@@ -587,6 +720,24 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
         if not placed:
             if tspu_blocked:
                 tspu_capped += 1       # сверх лимита ТСПУ: не берём и в запасные
+            elif port_blocked:
+                # мягкий лимит порта: повторяем обход без него, чтобы сервер не пропал
+                for step in range(n):
+                    g = (turn + step) % n
+                    if len(groups[g]) >= main_limit:
+                        continue
+                    if not is_pin and counts[g].get(cc, 0) >= MAX_PER_COUNTRY:
+                        continue
+                    if is_tspu and tspu_counts[g] >= MAX_TSPU_PER_SUB:
+                        continue
+                    groups[g].append(c)
+                    counts[g][cc] = counts[g].get(cc, 0) + 1
+                    if cport is not None:
+                        port_counts[g][cport] = port_counts[g].get(cport, 0) + 1
+                    if is_tspu:
+                        tspu_counts[g] += 1
+                    turn = (g + 1) % n
+                    break
             else:
                 leftovers.append(c)
     if MAX_TSPU_PER_SUB > 0 and tspu_fn is not None:
@@ -674,9 +825,11 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
             if ratio is None or ratio < MOBILE_MIN_PROBE:
                 continue
             foreign_ok += 1
+        cdn = is_cdn_server(c)
+        score = sort_key(c) - (CDN_MOBILE_BONUS_MS if cdn else 0)
         cands.append((0 if is_mob_country else 1,
                       -(ratio if ratio is not None else 0.0),
-                      sort_key(c), c))
+                      score, c))
     cands.sort(key=lambda t: t[:3])
     print(f"Мобильная добавка: серверов из {sorted(MOBILE_COUNTRIES)} в пуле {ru_total} "
           f"(с проверкой из РФ {ru_probed}), зарубежных с ответом из РФ {foreign_ok}, "
@@ -884,6 +1037,12 @@ def main():
     with open(IN_FILE, "r", encoding="utf-8") as f:
         configs = json.load(f)
 
+    ai_list = [c for c in configs if c.get("ai_only")]
+    configs = [c for c in configs if not c.get("ai_only")]
+    if ai_list:
+        print(f"Подписка для ИИ: выделено {len(ai_list)} серверов "
+              f"(WARP/Tor/onion/1.1.1.1/insecure), в основных подписках их не будет.")
+
     reports = load_reports()
     probe = load_probe()
     now = datetime.now(timezone.utc)
@@ -928,6 +1087,30 @@ def main():
             written.append((i, group))
 
     print_asn_map(written, load_asn())
+
+    if ai_list:
+        ai_list = drop_rkn_blocked(ai_list, sig)
+        reach = load_site_reach()
+
+        def ai_sort_key(c):
+            key = addr_key_of(c)
+            r = reach.get(key) if key else None
+            bonus = 0
+            if r and (r.get("claude") or r.get("chatgpt")):
+                bonus += SITE_REACH_BONUS_MS
+            return sort_key(c) - bonus
+
+        seen = set()
+        ai_uniq = []
+        for c in sorted(ai_list, key=ai_sort_key):
+            if c["raw"] in seen:
+                continue
+            seen.add(c["raw"])
+            ai_uniq.append(c)
+        ai_uniq = ai_uniq[:AI_MAX_SERVERS]
+        render_subscription(ai_uniq, reports, now, probe, OUT_SUB_AI, OUT_READABLE_AI, "для ИИ")
+    else:
+        print("Подписка для ИИ: серверов нет.")
 
     try:
         import build_singbox

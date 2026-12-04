@@ -13,6 +13,9 @@ security_watch.py
  - schedule: раз в час проверяет, не менял ли код аккаунт бота. Бот должен
    трогать только output/ и docs/, поэтому любое изменение scripts/ или
    .github/ от его имени тревога. Сообщение только при находке.
+   Кроме того, раз в час сканирует ОТКРЫТЫЕ PR: если PR меняет scripts/ или
+   .github/, приходит сообщение в Telegram. Изменения в ветках не запускают
+   push-режим, поэтому без этого PR-ы были бы «слепой зоной» сторожа.
  - workflow_dispatch: ручная проверка последнего изменения кода (для теста).
 
 Важно про ИИ:
@@ -66,6 +69,8 @@ RULES = [
 SECRET_RX = re.compile(r"secrets\.([A-Za-z0-9_]+)")
 HOST_RX = re.compile(r"https?://([A-Za-z0-9.\-]+)")
 USES_RX = re.compile(r"uses:\s*([^\s@]+)@")
+
+PR_ALERT_LIMIT = 3          # максимум тревог об открытых PR за один запуск
 
 AI_URL = "https://models.github.ai/inference/chat/completions"
 AI_MODEL = os.environ.get("AI_MODEL", "openai/gpt-4o-mini")
@@ -264,6 +269,124 @@ def report_change(before, after, manual):
     print("Сообщение отправлено.")
 
 
+def github_api(path, accept="application/vnd.github+json"):
+    """GET к GitHub API. Возвращает dict/list/str или None при любой ошибке."""
+    token = os.environ.get("GITHUB_TOKEN")
+    if not token:
+        print("GITHUB_TOKEN не задан, запрос к GitHub API пропущен.")
+        return None
+    req = urllib.request.Request(
+        "https://api.github.com" + path,
+        headers={
+            "Authorization": "Bearer " + token,
+            "Accept": accept,
+            "User-Agent": "koteito-security-watch",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = resp.read().decode("utf-8")
+    except Exception as e:
+        print("GitHub API %s: ошибка (%s)." % (path, e))
+        return None
+    if "json" in accept:
+        try:
+            return json.loads(body)
+        except ValueError:
+            return None
+    return body
+
+
+def scan_patch(diff):
+    """Жёсткие правила (RULES) по тексту diff PR-а.
+    -> (находки, список изменённых файлов в защищённых папках)."""
+    findings = []
+    files = set()
+    current = None
+    for line in diff.splitlines():
+        if line.startswith("diff --git "):
+            m = re.match(r"diff --git a/(.+) b/(.+)$", line)
+            current = m.group(2) if m else None
+            if current:
+                files.add(current)
+            continue
+        if not line.startswith("+") or line.startswith("+++") or not current:
+            continue
+        text = line[1:]
+        is_wf = current.startswith(".github/")
+        is_py = current.endswith(".py")
+        snippet = text.strip()[:90]
+        for name, rx, scope in RULES:
+            if scope == "py" and not is_py:
+                continue
+            if scope == "wf" and not is_wf:
+                continue
+            if rx.search(text):
+                findings.append("%s: %s | %s" % (current, name, snippet))
+        for m in SECRET_RX.finditer(text):
+            if m.group(1) not in ALLOWED_SECRETS:
+                findings.append("%s: новый секрет secrets.%s" % (current, m.group(1)))
+        for m in HOST_RX.finditer(text):
+            host = m.group(1).lower().rstrip(".")
+            if host not in ALLOWED_HOSTS:
+                findings.append("%s: новый адрес %s" % (current, host))
+        if is_wf:
+            for m in USES_RX.finditer(text):
+                if not m.group(1).startswith("actions/"):
+                    findings.append("%s: сторонний action %s" % (current, m.group(1)))
+    protected = [f for f in sorted(files) if f.split("/")[0] in PROTECTED]
+    seen, unique = set(), []
+    for f in findings:
+        if f not in seen:
+            seen.add(f)
+            unique.append(f)
+    return unique[:MAX_FINDINGS], protected
+
+
+def check_open_prs():
+    """Сканирует открытые PR: меняет ли кто-то код (scripts/.github) в ветке.
+    PR с изменениями кода — тревога даже без находок по правилам."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if not repo:
+        print("GITHUB_REPOSITORY не задан, открытые PR не проверяю.")
+        return
+    pulls = github_api("/repos/%s/pulls?state=open&per_page=20" % repo)
+    if not isinstance(pulls, list):
+        return
+    alerted, checked = 0, 0
+    for pr in pulls:
+        n = pr.get("number")
+        if not isinstance(n, int):
+            continue
+        diff = github_api("/repos/%s/pulls/%d" % (repo, n), accept="application/vnd.github.v3.diff")
+        if not isinstance(diff, str) or not diff.strip():
+            continue
+        checked += 1
+        findings, protected = scan_patch(diff)
+        if not protected and not findings:
+            continue
+        alerted += 1
+        if alerted <= PR_ALERT_LIMIT:
+            title = (pr.get("title") or "").strip()[:80]
+            user = (pr.get("user") or {}).get("login", "неизвестно")
+            server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+            lines = [
+                "\U0001F6A8 KoteitoVPN: открытый PR меняет код (scripts/.github).",
+                "",
+                "PR #%d «%s»%s" % (n, title, " (черновик)" if pr.get("draft") else ""),
+                "Автор: %s" % user,
+                "Файлов в scripts/.github: %d" % len(protected),
+                "Ссылка: %s/%s/pull/%d" % (server, repo, n),
+            ]
+            if findings:
+                lines += ["", "Находки жёстких правил:"] + ["- " + f for f in findings[:8]]
+            lines += ["", "Проверка идёт раз в час, пока PR открыт. Если PR не твой — не сливай его и проверь доступы."]
+            send_telegram("\n".join(lines))
+            print("PR #%d: изменённых файлов кода %d, находок %d — тревога отправлена." % (n, len(protected), len(findings)))
+    if checked:
+        print("Открытых PR с diff: %d, из них меняют код: %d." % (checked, alerted))
+
+
 def check_bot_identity():
     out = git("log", "--since=%d hours ago" % BOT_WINDOW_HOURS,
               "--format=%h|%an|%ae|%cn|%ce|%s", "--", *PROTECTED)
@@ -288,6 +411,7 @@ def main():
     event = os.environ.get("EVENT_NAME", "")
     if event == "schedule":
         check_bot_identity()
+        check_open_prs()
     elif event == "workflow_dispatch":
         before, after = last_code_commit_range()
         if not after:

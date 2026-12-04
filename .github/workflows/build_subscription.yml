@@ -19,12 +19,12 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -33,7 +33,7 @@ jobs:
         run: echo "d=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Restore signal lists cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: .cache/signals
           key: signals-${{ steps.cdate.outputs.d }}
@@ -54,6 +54,9 @@ jobs:
           # raw_servers.txt уже прошёл реальный тест в collect_and_test, повторный
           # тест здесь вдвое сокращал пул. Удалите эти две строки, чтобы вернуть тест.
           REAL_TEST: "0"
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           python scripts/raw_to_json.py
           python scripts/filter_clean.py
@@ -62,7 +65,9 @@ jobs:
           python scripts/geo_flag.py
           python scripts/xray_mask.py
           python scripts/ooni_censorship_index.py
+          python scripts/risk_model.py || echo "risk_model: ошибка, оценка риска пропущена"
           python scripts/build_subscription.py
+          python scripts/site_check.py || echo "site_check: ошибка, проверка сайтов пропущена"
           python scripts/update_info.py || echo "update_info: ошибка, README не обновлён"
           python scripts/build_ad_block_rules.py
           python scripts/build_status_page.py
@@ -75,6 +80,8 @@ jobs:
           git add output/subscription_frag*.json 2>/dev/null || true
           git add output/ooni_censorship_index.json 2>/dev/null || true
           git add output/country_priority.json 2>/dev/null || true
+          git add output/site_reach.json output/site_reach_readable.txt 2>/dev/null || true
+          git add output/risk_scores.json output/risk_ai_report.txt data/risk_weights.json data/risk_alert_state.json 2>/dev/null || true
           git add output/censorship_info.json data/rkn_seen.json README.md 2>/dev/null || true
           git add data/rkn_blocked_cidr.txt output/network_signals.json 2>/dev/null || true
           git diff --cached --quiet && echo "Нет изменений" || git commit -m "auto: обновление subscription.txt"
