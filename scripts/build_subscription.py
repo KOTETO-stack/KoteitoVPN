@@ -131,7 +131,7 @@ TRANSPORT_BONUS_MS = 20               # для type=xhttp/grpc/ws
 CELLULAR_BONUS_MS = 80                # бонус протоколам из CELLULAR_PROTOCOLS
 CELLULAR_PROTOCOLS = set()            # пусто: на LTE дело в серверах, а не в протоколе
 STABLE_TRANSPORTS = {"xhttp", "grpc", "ws"}
-MAX_PER_COUNTRY = 12                  # максимум серверов одной страны в ОДНОЙ подписке
+MAX_PER_COUNTRY = 10                  # максимум серверов одной страны в ОДНОЙ подписке
 EXCLUDED_COUNTRIES = {"RU"}           # серверы внутри России не берём в основной пул
 
 ALLOW_VLESS = True                    # False = vless не берётся совсем
