@@ -1,10 +1,24 @@
 KoteitoVPN — авто-подписка для Karing / Hiddyfi
 
-Что делает система
+## Быстрый старт (2 минуты)
+
+1. Поставь приложение: **Karing**, **Hiddyfi** или **V2Box** (App Store / Google Play) — на iPhone и Android.
+2. Добавь подписку: в приложении «+» → «Add profile / Add subscription» → вставь ссылку:
+
+| Подписка | Ссылка | Для чего |
+|---|---|---|
+| Основная | `https://raw.githubusercontent.com/KOTETO-stack/KoteitoVPN/main/output/subscription.txt` | 100 лучших серверов, повседневный интернет |
+| Сотовая | `https://raw.githubusercontent.com/KOTETO-stack/KoteitoVPN/main/output/subscription_cellular.txt` | 100 **других** серверов — для LTE/5G и как запасная |
+| Для ИИ | `https://raw.githubusercontent.com/KOTETO-stack/KoteitoVPN/main/output/subscription_ai.txt` | WARP/Tor-нодды, через которые открываются Claude/ChatGPT |
+
+Серверы в основной и сотовой подписках **не пересекаются** — вместе это 200 разных серверов.
+Обновляется автоматически каждый час. Названия серверов на русском: «🇸🇬 Сингапур», «🇫🇮 Финляндия Хельсинки» и т.д.
+
+## Что делает система
 
 Workflow 1 — collect_and_test.yml (каждые 6 часов): сбор конфигов из sources.txt → фильтр (мусор выбрасывается, WARP/Tor/1.1.1.1/отключённый сертификат помечаются тегом ai_only) → TCP-пинг (≤500мс) → DNS-проверка → output/raw_servers.txt.
 
-Workflow 2 — build_subscription.yml (через 20 мин после первого): берёт raw_servers.txt → повторная фильтрация/пинг → гео-определение через HTTPS ipwho.is (fallback ip-api.com, кэш в output/asn_info.json) (страна/город на русском + флаг) → маскировка Xray (uTLS fingerprint) → лимит 150 серверов, лучшие по пингу → output/subscription.txt — финальная ссылка для Karing/Hiddyfi. Затем site_check.py проверяет через каждый сервер доступность claude.com/chatgpt.com/youtube.com (результат в output/site_reach.json) — серверы, где ИИ реально открывается, поднимаются вверх ИИ-подписки. risk_model.py — ИИ-оценка риска блокировки: логистическая регрессия учится на истории блокировок (списки РКН, пробы из РФ, замеры LTE) и понижает в подписках серверы, похожие на уже заблокированные (output/risk_scores.json); с секретом GROQ_API_KEY Groq-ИИ присылает отчёт о паттернах блокировок в Telegram.
+Workflow 2 — build_subscription.yml (через 20 мин после первого): берёт raw_servers.txt → повторная фильтрация/пинг → гео-определение через HTTPS ipwho.is (fallback ip-api.com, кэш в output/asn_info.json) (страна/город на русском + флаг) → маскировка Xray (uTLS fingerprint) → лимит 150 серверов, лучшие по пингу → output/subscription.txt — финальная ссылка для Karing/Hiddyfi. Пул делится на 2 подписки без пересечений (основная + сотовая), серверы не повторяются. Затем site_check.py проверяет через каждый сервер доступность claude.com/chatgpt.com/youtube.com (результат в output/site_reach.json) — серверы, где ИИ реально открывается, поднимаются вверх ИИ-подписки. risk_model.py — ИИ-оценка риска блокировки: логистическая регрессия учится на истории блокировок (списки РКН, пробы из РФ, замеры LTE) и понижает в подписках серверы, похожие на уже заблокированные (output/risk_scores.json); с секретом GROQ_API_KEY Groq-ИИ присылает отчёт о паттернах блокировок в Telegram.
 
 Отдельная подписка для ИИ-сервисов (Claude/ChatGPT/Gemini): output/subscription_ai.txt — только серверы с тегом ai_only (WARP/1.1.1.1, Tor/onion, WireGuard, ноды с allowInsecure=1). Основные подписки их не содержат. ИИ-сервисы блокируют IP публичных дата-центров, поэтому обычные серверы из подписки для них часто не подходят. Вверху ИИ-подписки — серверы, на которых проверка сайтов показала, что Claude/ChatGPT открываются.
 
