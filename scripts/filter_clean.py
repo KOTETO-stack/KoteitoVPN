@@ -17,9 +17,13 @@ filter_clean.py
  - IP 1.1.1.1 ищется как целый адрес, раньше это был кусок любого адреса вида x1.1.1.1x;
  - в лог выводится, сколько адресов исправлено и сколько убрано по слову-стопу.
 
-Версия 3:
- - адреса из BAD_HOSTS (github.com и т.п.) не могут быть VPN-сервером: такие записи
-   (мусор в источниках) убираются.
+Версия 4:
+ - WARP/WireGuard/Tor/onion/1.1.1.1 и ноды с отключённой проверкой сертификата
+   (allowInsecure=1) больше не выбрасываются: они помечаются полем ai_only=True
+   и попадают только в отдельную подписку output/subscription_ai.txt (для доступа
+   к ИИ-сервисам). Основные подписки их не содержат;
+ - из слов-стоп убраны "test" (резал валидные узлы) и "tor" (теперь это тег, а не мусор);
+ - добавлены протоколы wireguard и warp: парсятся и уходят только в ИИ-подписку.
 """
 import json
 import os
@@ -30,22 +34,27 @@ IN_FILE = os.path.join(os.path.dirname(__file__), "..", "raw_configs.json")
 OUT_FILE = os.path.join(os.path.dirname(__file__), "..", "clean_configs.json")
 
 # слова-стоп, которые безопасно искать как кусок текста
-BAD_SUBSTRINGS = [
-    "warp", "wireguard", "onion", "expired", "invalid", "cloudflare-warp",
-    "истек", "не работает",
-]
+# мусор, который выбрасывается сразу
+HARD_SUBSTRINGS = ["expired", "invalid", "истек", "не работает"]
+# то, что бесполезно в основной подписке, но нужно для доступа к ИИ-сервисам:
+# WARP (1.1.1.1), WireGuard, onion — такие конфиги помечаются ai_only
+AI_SUBSTRINGS = ["warp", "wireguard", "onion", "cloudflare-warp"]
 # короткие слова-стоп: ищем только как отдельное слово (чтобы не убирать Toronto, fastest и т.п.)
-BAD_WORDS = ["tor", "test", "bns", "demo", "fake", "sample"]
+HARD_WORDS = ["bns", "demo", "fake", "sample"]
+AI_WORDS = ["tor"]
+# протоколы, которые годятся только для ИИ-подписки
+AI_PROTOS = {"wireguard", "warp"}
 
 # адреса, которые не могут быть VPN-сервером (мусорные записи в источниках)
 BAD_HOSTS = ("github.com", "githubusercontent.com")
 
-_WORD_RE = re.compile(r"(?<![a-z0-9])(?:%s)(?![a-z0-9])" % "|".join(map(re.escape, BAD_WORDS)))
+_WORD_RE = re.compile(r"(?<![a-z0-9])(?:%s)(?![a-z0-9])" % "|".join(map(re.escape, HARD_WORDS)))
+_AI_WORD_RE = re.compile(r"(?<![a-z0-9])(?:%s)(?![a-z0-9])" % "|".join(map(re.escape, AI_WORDS)))
 _IP_RE = re.compile(r"(?<![\d.])1\.1\.1\.1(?!\d)")
 
-ALLOWED_PROTO = {"vless", "trojan", "hysteria2", "hy2"}
+ALLOWED_PROTO = {"vless", "trojan", "hysteria2", "hy2", "wireguard", "warp"}
 
-STATS = {"fixed_at": 0, "bad": 0}
+STATS = {"fixed_at": 0, "bad": 0, "ai": 0}
 
 
 def parse_config(raw):
@@ -79,12 +88,14 @@ def parse_config(raw):
 
         params = dict(urllib.parse.parse_qsl(query_part))
         is_reality = params.get("security", "").lower() == "reality"
+        insecure = params.get("allowInsecure", params.get("insecure", "")).lower() in ("1", "true")
 
         return {
             "proto": "hysteria2" if proto == "hy2" else proto,
             "security_tag": "reality" if is_reality else params.get("security", ""),
             "host": host,
             "port": port,
+            "insecure": insecure,
             "remark": remark,
             "raw": raw,
         }
@@ -92,14 +103,25 @@ def parse_config(raw):
         return None
 
 
-def is_bad(entry):
+def classify(entry):
+    """None = обычный сервер, "ai" = только для ИИ-подписки, "hard" = мусор."""
     host = entry["host"].lower().strip(".")
     if any(host == h or host.endswith("." + h) for h in BAD_HOSTS):
-        return True
+        return "hard"
     haystack = f"{entry['remark']} {entry['host']}".lower()
-    if any(s in haystack for s in BAD_SUBSTRINGS):
-        return True
-    return bool(_WORD_RE.search(haystack) or _IP_RE.search(haystack))
+    if any(s in haystack for s in HARD_SUBSTRINGS):
+        return "hard"
+    if _WORD_RE.search(haystack):
+        return "hard"
+    if entry.get("insecure"):
+        return "ai"
+    if entry["proto"] in AI_PROTOS:
+        return "ai"
+    if any(s in haystack for s in AI_SUBSTRINGS):
+        return "ai"
+    if _AI_WORD_RE.search(haystack) or _IP_RE.search(haystack):
+        return "ai"
+    return None
 
 
 def main():
@@ -111,9 +133,13 @@ def main():
         entry = parse_config(raw)
         if entry is None:
             continue
-        if is_bad(entry):
+        verdict = classify(entry)
+        if verdict == "hard":
             STATS["bad"] += 1
             continue
+        if verdict == "ai":
+            entry["ai_only"] = True
+            STATS["ai"] += 1
         parsed.append(entry)
 
     seen = set()
@@ -126,9 +152,11 @@ def main():
         unique.append(e)
 
     reality_count = sum(1 for e in unique if e.get("security_tag") == "reality")
+    ai_count = sum(1 for e in unique if e.get("ai_only"))
     print(f"Было: {len(raw_list)} -> валидных: {len(parsed)} -> уникальных host:port: {len(unique)}")
     print(f"Из них с Reality (security=reality): {reality_count}")
-    print(f"Исправлено адресов с несколькими «@»: {STATS['fixed_at']}; убрано по слову-стопу: {STATS['bad']}")
+    print(f"Для ИИ-подписки (WARP/Tor/onion/1.1.1.1/insecure): {ai_count}")
+    print(f"Исправлено адресов с несколькими «@»: {STATS['fixed_at']}; убрано как мусор: {STATS['bad']}")
 
     with open(OUT_FILE, "w", encoding="utf-8") as f:
         json.dump(unique, f, ensure_ascii=False, indent=2)

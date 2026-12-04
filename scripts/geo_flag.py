@@ -26,6 +26,9 @@ BATCH_URL = ("http://ip-api.com/batch?lang=ru"
              "&fields=status,countryCode,country,city,query,as,asname,isp,hosting")
 BATCH_SIZE = 100
 RATE_SLEEP_SEC = 4.2
+HTTPS_SLEEP_EVERY = 20          # пауза каждые N одиночных HTTPS-запросов
+HTTPS_SLEEP_SEC = 1
+GEO_KEYS = ("countryCode", "country", "city", "as", "asname", "isp", "hosting")
 EXCLUDED_COUNTRY_CODES = {"UA"}
 
 # ---------- русские названия ----------
@@ -214,10 +217,11 @@ def geo_lookup_batch(ips):
         return json.loads(resp.read().decode("utf-8"))
 
 
-def geo_lookup_fallback(ip):
+def geo_lookup_https(ip):
+    """Основной источник: HTTPS ipwho.is (без ключа, поддерживает lang=ru)."""
     try:
         req = urllib.request.Request(
-            f"https://ipwho.is/{ip}?lang=ru", headers={"User-Agent": "KoteitoVPN-geo-fallback"}
+            f"https://ipwho.is/{ip}?lang=ru", headers={"User-Agent": "KoteitoVPN-geo"}
         )
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -235,7 +239,7 @@ def geo_lookup_fallback(ip):
                 "isp": (conn.get("isp") or "").strip(),
             }
     except Exception as e:
-        print(f"[fallback geo error] {ip} -> {e}")
+        print(f"[https geo error] {ip} -> {e}")
     return None
 
 
@@ -252,6 +256,56 @@ def net_fields(g):
     }
 
 
+def load_geo_cache():
+    try:
+        with open(ASN_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def cached_geo(cache, host, ip):
+    e = cache.get(host)
+    if not isinstance(e, dict) or e.get("ip") != ip:
+        return None
+    g = e.get("geo")
+    if isinstance(g, dict) and g.get("countryCode"):
+        return g
+    return None
+
+
+def apply_geo(entry, g):
+    cc = g.get("countryCode", "")
+    entry["country_ru"] = russian_country(cc, g.get("country", ""))
+    entry["city_ru"] = russian_city(g.get("city") or "")
+    entry["flag"] = flag_emoji(cc)
+    entry["country_code"] = cc
+    parts = [p for p in [entry["flag"], entry["country_ru"], entry["city_ru"]] if p]
+    entry["display_name"] = " ".join(parts)
+    nf = net_fields(g)
+    entry["net_ip"] = entry["_ip"]
+    entry["net_asn"] = nf["asn"]
+    entry["net_name"] = nf["name"]
+    entry["net_isp"] = nf["isp"]
+    entry["net_hosting"] = nf["hosting"]
+
+
+def store_geo(cache, entry, g):
+    host = str(entry.get("host", "")).strip().lower()
+    if not host:
+        return
+    nf = net_fields(g)
+    cache[host] = {
+        "ip": entry["_ip"],
+        "asn": nf["asn"],
+        "name": nf["name"],
+        "isp": nf["isp"],
+        "hosting": nf["hosting"],
+        "geo": {k: g.get(k) for k in GEO_KEYS},
+    }
+
+
 def main():
     with open(IN_FILE, "r", encoding="utf-8") as f:
         configs = json.load(f)
@@ -262,39 +316,53 @@ def main():
     resolvable = [c for c in configs if c["_ip"]]
     print(f"Резолвится в IP: {len(resolvable)} из {len(configs)}")
 
+    cache = load_geo_cache()
     results = []
-    for i in range(0, len(resolvable), BATCH_SIZE):
-        batch = resolvable[i : i + BATCH_SIZE]
+    pending = []
+    for c in resolvable:
+        host = str(c.get("host", "")).strip().lower()
+        g = cached_geo(cache, host, c["_ip"])
+        if g:
+            apply_geo(c, g)
+            results.append(c)
+        else:
+            pending.append(c)
+    print(f"Гео из кэша: {len(results)}, запрашиваем по HTTPS: {len(pending)}")
+
+    failed = []
+    for i, c in enumerate(pending):
+        g = geo_lookup_https(c["_ip"])
+        if g:
+            apply_geo(c, g)
+            store_geo(cache, c, g)
+            results.append(c)
+        else:
+            failed.append(c)
+        if (i + 1) % HTTPS_SLEEP_EVERY == 0:
+            time.sleep(HTTPS_SLEEP_SEC)
+
+    for i in range(0, len(failed), BATCH_SIZE):
+        batch = failed[i : i + BATCH_SIZE]
         ips = [c["_ip"] for c in batch]
         try:
             geo = geo_lookup_batch(ips)
         except Exception as e:
             print(f"[geo batch error] {e} -> fallback")
-            geo = [geo_lookup_fallback(ip) for ip in ips]
+            geo = [geo_lookup_https(ip) for ip in ips]
 
         for entry, g in zip(batch, geo):
             if not g or g.get("status") != "success":
-                g = geo_lookup_fallback(entry["_ip"])
+                g = geo_lookup_https(entry["_ip"])
                 if not g:
                     continue
             cc = g.get("countryCode", "")
             if not cc or cc in EXCLUDED_COUNTRY_CODES:
                 continue
-            entry["country_ru"] = russian_country(cc, g.get("country", ""))
-            entry["city_ru"] = russian_city(g.get("city") or "")
-            entry["flag"] = flag_emoji(cc)
-            entry["country_code"] = cc
-            parts = [p for p in [entry["flag"], entry["country_ru"], entry["city_ru"]] if p]
-            entry["display_name"] = " ".join(parts)
-            nf = net_fields(g)
-            entry["net_ip"] = entry["_ip"]
-            entry["net_asn"] = nf["asn"]
-            entry["net_name"] = nf["name"]
-            entry["net_isp"] = nf["isp"]
-            entry["net_hosting"] = nf["hosting"]
+            apply_geo(entry, g)
+            store_geo(cache, entry, g)
             results.append(entry)
 
-        if i + BATCH_SIZE < len(resolvable):
+        if i + BATCH_SIZE < len(failed):
             time.sleep(RATE_SLEEP_SEC)
 
     print(f"С определённой страной (без Украины): {len(results)}")
@@ -304,19 +372,8 @@ def main():
         for (src, dst), n in TRANSLITERATED.most_common(30):
             print(f"  {src} -> {dst} (серверов: {n})")
 
-    # Сети серверов: файл для следующего шага и сводка в лог.
-    info = {}
-    for e in results:
-        host = str(e.get("host", "")).strip().lower()
-        if not host:
-            continue
-        info[host] = {
-            "ip": e.get("net_ip", ""),
-            "asn": e.get("net_asn", ""),
-            "name": e.get("net_name", ""),
-            "isp": e.get("net_isp", ""),
-            "hosting": bool(e.get("net_hosting")),
-        }
+    # Сети серверов: файл для следующего шага (он же кэш гео) и сводка в лог.
+    info = cache
     try:
         os.makedirs(os.path.dirname(ASN_FILE), exist_ok=True)
         with open(ASN_FILE, "w", encoding="utf-8") as f:

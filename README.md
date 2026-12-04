@@ -2,9 +2,11 @@ KoteitoVPN — авто-подписка для Karing / Hiddyfi
 
 Что делает система
 
-Workflow 1 — collect_and_test.yml (каждые 6 часов): сбор конфигов из sources.txt → фильтр (без WARP/Tor/мусора) → TCP-пинг (≤500мс) → DNS-проверка → output/raw_servers.txt.
+Workflow 1 — collect_and_test.yml (каждые 6 часов): сбор конфигов из sources.txt → фильтр (мусор выбрасывается, WARP/Tor/1.1.1.1/отключённый сертификат помечаются тегом ai_only) → TCP-пинг (≤500мс) → DNS-проверка → output/raw_servers.txt.
 
-Workflow 2 — build_subscription.yml (через 20 мин после первого): берёт raw_servers.txt → повторная фильтрация/пинг → гео-определение через ip-api.com (страна/город на русском + флаг) → маскировка Xray (uTLS fingerprint) → лимит 150 серверов, лучшие по пингу → output/subscription.txt — финальная ссылка для Karing/Hiddyfi.
+Workflow 2 — build_subscription.yml (через 20 мин после первого): берёт raw_servers.txt → повторная фильтрация/пинг → гео-определение через HTTPS ipwho.is (fallback ip-api.com, кэш в output/asn_info.json) (страна/город на русском + флаг) → маскировка Xray (uTLS fingerprint) → лимит 150 серверов, лучшие по пингу → output/subscription.txt — финальная ссылка для Karing/Hiddyfi.
+
+Отдельная подписка для ИИ-сервисов (Claude/ChatGPT/Gemini): output/subscription_ai.txt — только серверы с тегом ai_only (WARP/1.1.1.1, Tor/onion, WireGuard, ноды с allowInsecure=1). Основные подписки их не содержат. ИИ-сервисы блокируют IP публичных дата-центров, поэтому обычные серверы из подписки для них часто не подходят.
 
 Никаких внешних Python-библиотек не нужно — всё на стандартной библиотеке. Репозиторий публичный → Actions-минуты бесплатны без лимита 2000 мин/мес.
 

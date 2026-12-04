@@ -108,7 +108,10 @@ OUT_SUB = os.path.join(OUT_DIR, "subscription.txt")
 OUT_READABLE = os.path.join(OUT_DIR, "subscription_readable.txt")
 OUT_SUB_CELLULAR = os.path.join(OUT_DIR, "subscription_cellular.txt")
 OUT_READABLE_CELLULAR = os.path.join(OUT_DIR, "subscription_cellular_readable.txt")
+OUT_SUB_AI = os.path.join(OUT_DIR, "subscription_ai.txt")
+OUT_READABLE_AI = os.path.join(OUT_DIR, "subscription_ai_readable.txt")
 OUT_MOBILE_LIST = os.path.join(OUT_DIR, "subscription_mobile_list.txt")
+AI_MAX_SERVERS = 60                   # максимум серверов в подписке для ИИ
 OUT_COUNTRY_PRIORITY = os.path.join(OUT_DIR, "country_priority.json")
 REPORTS_FILE = os.path.join(OUT_DIR, "server_reports.json")
 OONI_INDEX_FILE = os.path.join(OUT_DIR, "ooni_censorship_index.json")
@@ -884,6 +887,12 @@ def main():
     with open(IN_FILE, "r", encoding="utf-8") as f:
         configs = json.load(f)
 
+    ai_list = [c for c in configs if c.get("ai_only")]
+    configs = [c for c in configs if not c.get("ai_only")]
+    if ai_list:
+        print(f"Подписка для ИИ: выделено {len(ai_list)} серверов "
+              f"(WARP/Tor/onion/1.1.1.1/insecure), в основных подписках их не будет.")
+
     reports = load_reports()
     probe = load_probe()
     now = datetime.now(timezone.utc)
@@ -928,6 +937,20 @@ def main():
             written.append((i, group))
 
     print_asn_map(written, load_asn())
+
+    if ai_list:
+        ai_list = drop_rkn_blocked(ai_list, sig)
+        seen = set()
+        ai_uniq = []
+        for c in sorted(ai_list, key=sort_key):
+            if c["raw"] in seen:
+                continue
+            seen.add(c["raw"])
+            ai_uniq.append(c)
+        ai_uniq = ai_uniq[:AI_MAX_SERVERS]
+        render_subscription(ai_uniq, reports, now, probe, OUT_SUB_AI, OUT_READABLE_AI, "для ИИ")
+    else:
+        print("Подписка для ИИ: серверов нет.")
 
     try:
         import build_singbox
