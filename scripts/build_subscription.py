@@ -177,6 +177,10 @@ SITE_REACH_FILE = os.path.join(OUT_DIR, "site_reach.json")
 SITE_REACH_TTL_HOURS = 30             # старше этого результат проверки сайтов не учитывается
 SITE_REACH_BONUS_MS = 120             # бонус серверам, через которые открывается claude/chatgpt (в ИИ-подписке)
 
+RISK_FILE = os.path.join(OUT_DIR, "risk_scores.json")
+RISK_TTL_HOURS = 30                   # старше этого результата риск-модели не учитывается
+RISK_MAX_PENALTY_MS = 150             # максимальный штраф риск-модели: риск 100 = +150 мс к пингу
+
 PROBE_PENALTY_MS = 100                # максимальный штраф за недоступность из РФ (0 = выключено)
 PROBE_TTL_HOURS = 48                  # старше этого результат проверки не учитывается
 
@@ -464,6 +468,30 @@ def load_site_reach():
         return {}
 
 
+def load_risk():
+    """{host:port: риск 0-100} из риск-модели (risk_model.py).
+    Результат старше RISK_TTL_HOURS часов не учитывается."""
+    try:
+        with open(RISK_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        updated = datetime.strptime(data.get("updated", ""), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - updated > timedelta(hours=RISK_TTL_HOURS):
+            print("Оценки риск-модели старше %d часов — не учитываю." % RISK_TTL_HOURS)
+            return {}
+        scores = data.get("scores")
+        if not isinstance(scores, dict):
+            return {}
+        out = {}
+        for k, r in scores.items():
+            try:
+                out[k] = int((r or {}).get("risk", 0))
+            except (TypeError, ValueError, AttributeError):
+                continue
+        return out
+    except (OSError, ValueError):
+        return {}
+
+
 def addr_key_of(c):
     """host:port для любой ссылки (в отличие от probe_key — не только vless/trojan)."""
     try:
@@ -521,6 +549,11 @@ def probe_penalty_ms(c, probe, now_ts) -> float:
 
 def make_sort_key(reports, now, probe, sig=None):
     pressure = load_ooni_pressure()
+    risk_scores = load_risk()
+    if risk_scores:
+        worst = max(risk_scores.values())
+        print(f"Риск-модель: оценок {len(risk_scores)}, максимальный риск {worst}/100 "
+              f"(штраф до {RISK_MAX_PENALTY_MS} мс).")
     high_pressure = pressure is not None and pressure >= OONI_PRESSURE_THRESHOLD
     multiplier = OONI_HIGH_PRESSURE_MULTIPLIER if high_pressure else 1
     reality_bonus = REALITY_BONUS_MS * multiplier
@@ -556,6 +589,10 @@ def make_sort_key(reports, now, probe, sig=None):
         bonus += max(-AI_MAX_BONUS_MS, min(AI_MAX_BONUS_MS, ai_bonus))
 
         penalty = probe_penalty_ms(c, probe, now_ts)
+
+        risk = risk_scores.get(addr_key_of(c))
+        if risk:
+            penalty += risk * RISK_MAX_PENALTY_MS / 100.0
 
         extra = 0
         if sig is not None:
