@@ -80,11 +80,15 @@ FEATURE_ORDER = ("sni", "fp", "flow", "sec", "tr", "host", "alpn", "ins", "obfs"
 
 GREEN_WORDS = {"з", "g", "+", "зел", "зелёный", "зеленый", "green", "ok", "ок"}
 RED_WORDS = {"к", "r", "-", "кр", "красный", "red"}
+FRAG_GREEN_WORDS = {"ф", "f", "фрагм", "фрагмент", "frag"}   # зелёный с фрагментацией
+FRAG_RED_WORDS = {"х", "x", "хфрагм", "хфрагмент", "xfrag"}  # красный с фрагментацией
 
 HELP = (
     "Пиши замеры строками, одна строка = один сервер:\n\n"
     "з 45.145.43.151:443 86   (зелёный, адрес, мс по желанию)\n"
     "к 94.183.206.83:2087      (красный)\n"
+    "ф 45.145.43.151:443 86    (зелёный С ФРАГМЕНТАЦИЕЙ, из frag-подписки)\n"
+    "х 94.183.206.83:2087      (красный с фрагментацией)\n"
     "з Германия Оффенбах 86   (по названию из Karing)\n"
     "к США Чикаго #2           (#1 или #2 = только первая или вторая подписка)\n"
     "остальные красные #1      (все остальные серверы подписки 1 красные; те, что были зелёными "
@@ -93,7 +97,9 @@ HELP = (
     "Метка действует на все JSON ниже, пока не встретится другая. Без метки цвет беру по latency: "
     "число = зелёный, пусто или 0 = красный. Из JSON сохраняю адрес, порт, название и неприватные "
     "признаки (SNI, отпечаток, flow, защита, транспорт). Ключи, uuid и short_id в файл не пишу.\n\n"
-    "Цвет: з, g, + = зелёный; к, r, - = красный.\n"
+    "Цвет: з, g, + = зелёный; к, r, - = красный; ф = зелёный с фрагментацией; х = красный с фрагментацией.\n"
+    "Замеры ф/х идут в файл как F/X — lte_learn их читает отдельно от обычных G/R.\n"
+    "Серверы ИИ-подписки (WARP/Tor) ищутся по названию как обычные, они под последним номером #N.\n"
     "Команды: /last [N] последние записи, /stats сводка, /undo убрать записи последнего "
     "сообщения, /clean почистить старое сейчас.\n"
     "Время записей считаю по Москве. Ответ приходит в течение 5-15 минут."
@@ -275,6 +281,8 @@ def subscription_files():
     while os.path.exists(os.path.join(OUT_DIR, "subscription_%d_readable.txt" % n)):
         out.append((n, os.path.join(OUT_DIR, "subscription_%d_readable.txt" % n)))
         n += 1
+    if os.path.exists(os.path.join(OUT_DIR, "subscription_ai_readable.txt")):
+        out.append((n, os.path.join(OUT_DIR, "subscription_ai_readable.txt")))
     return out
 
 
@@ -336,12 +344,16 @@ JSON_DEC = json.JSONDecoder()
 
 
 def marker_of(line):
-    """Строка из одного слова з/к (и их синонимов) -> G или R, иначе None."""
+    """Строка из одного слова з/к/ф/х (и их синонимов) -> G/R/F/X, иначе None."""
     tok = (line or "").strip().lower().rstrip(":.,")
     if tok in GREEN_WORDS:
         return "G"
     if tok in RED_WORDS:
         return "R"
+    if tok in FRAG_GREEN_WORDS:
+        return "F"
+    if tok in FRAG_RED_WORDS:
+        return "X"
     return None
 
 
@@ -421,6 +433,10 @@ def parse_line(line):
         res = "G"
     elif first in RED_WORDS:
         res = "R"
+    elif first in FRAG_GREEN_WORDS:
+        res = "F"
+    elif first in FRAG_RED_WORDS:
+        res = "X"
     else:
         return {"kind": "unknown", "text": line.strip()}
     rest = parts[1].strip() if len(parts) > 1 else ""
