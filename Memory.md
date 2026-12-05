@@ -86,6 +86,8 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
 9. PR #9 — шпаргалка в боте: `/start` и `/help` дают короткую памятку замеров (HELP_SHORT), полный формат — «/help всё».
 10. PR #10 — пробы из РФ демотированы до слабого сигнала (правила в §5): единогласие узлов, RU_PROBE_ENABLED, MOBILE_MIN_PROBE удалён; локальная цепочка (срез 2000) прошла, подписки собрались.
 
+11. PR #11 — OONI-таблица в README: у операторов вместо прочерков теперь имена. Источники: свой словарь больших операторов (16 сетей, русские названия) → кэш `asn_names` в output/ooni_censorship_index.json → открытый справочник RIPEstat (без ключей). МегаФона в топ-12 не было только потому, что у него мало измерений за 3 дня — таблица показывает операторов по числу измерений OONI.
+
 ## 8. Открытые вопросы / отложенное
 
 - **Проверить первую CI-сборку после слияний PR #2–#5**: файлы `output/subscription_ai.txt` (у владельца 404), `output/risk_scores.json`, `output/site_reach.json`, `output/subscription_frag_mobile.json` должны появиться в main. Команда: `gh run list --workflow=build_subscription.yml` — смотреть запуски после `de7b1ae`.
