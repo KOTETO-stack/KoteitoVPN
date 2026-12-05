@@ -2,6 +2,10 @@ name: Run All (collect -> RU probe -> advisor -> build)
 
 # Один запуск вручную: сбор и проверка серверов, проверка из РФ,
 # ИИ-советчик, затем сборка подписок.
+# ВАЖНО: в джобах, вызывающих переиспользуемые workflow (uses: ./...),
+# поле timeout-minutes ЗАПРЕЩЕНО правилами GitHub — файл становится
+# невалидным и падает на каждом запуске за 0 секунд. Таймауты стоят
+# внутри самих вызываемых workflow.
 # Проверка из РФ и советчик не блокируют сборку: если они упадут,
 # сборка всё равно запустится. Если упадёт сбор, дальше ничего не идёт.
 on:
@@ -12,27 +16,23 @@ permissions:
 
 jobs:
   collect:
-    timeout-minutes: 90
     uses: ./.github/workflows/collect_and_test.yml
     secrets: inherit
 
   probe:
     needs: collect
     if: ${{ !cancelled() && needs.collect.result == 'success' }}
-    timeout-minutes: 20
     uses: ./.github/workflows/ru_probe.yml
     secrets: inherit
 
   advise:
     needs: [collect, probe]
     if: ${{ !cancelled() && needs.collect.result == 'success' }}
-    timeout-minutes: 15
     uses: ./.github/workflows/ai_advisor.yml
     secrets: inherit
 
   build:
     needs: [collect, probe, advise]
     if: ${{ !cancelled() && needs.collect.result == 'success' }}
-    timeout-minutes: 15
     uses: ./.github/workflows/build_subscription.yml
     secrets: inherit
