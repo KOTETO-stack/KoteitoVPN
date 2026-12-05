@@ -50,6 +50,7 @@ README.md содержит таблицу «Быстрый старт» со в�
 - **Источники блокировок** (`net_signals.py`): antifilter_allyouneed + community (уже агрегируют rublacklist + zapret-info). Прямой API reestr.rublacklist.net падает (500) — вернуться, когда починят. Роскомсвобода API — тоже падал.
 - **Проверка сайтов** (`site_check.py`): claude.com / chatgpt.com / youtube.com через каждый сервер → `output/site_reach.json`; где ИИ реально открывается — поднимаются вверх ИИ-подписки.
 - **Мобильный обход** (`build_singbox.py`, вариант `subscription_frag_mobile.json`): честная рамка — шифрование чужих серверов усилить нельзя; «невидимость» = Reality (трафик неотличим от HTTPS) + uTLS (отпечаток браузера) + фрагментация (SNI спрятан от ТСПУ). Это «как у iGaikwad, только для телефонов».
+- **Способы сбора серверов** (обсуждение 2025): внедрены автопоиск через GitHub Code Search, IPv6-поддержка, починка «мёртвого» Telegram-притока, ежедневное напоминание про замеры. Кросс-импорт чужих «живых» подписок отвергнут владельцем как неэтичный. Активное сканирование диапазонов (ZMap-стиль) НЕ делаем и не делаем: слишком долго для Actions, 99% мусора, серая зона — удерживать этот отказ.
 
 ## 6. Локальная проверка (как тестировать перед PR)
 
@@ -78,6 +79,8 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
 3. PR #3 (`164e2f8`) — подписки без пересечений (`make_disjoint()`, было 16 пересечений в проде) + README «Быстрый старт (2 минуты)» + Ньюарк в geo_flag (реальный город-спутник Нью-Йорка, не опечатка).
 4. PR #4 (`093ee79`) — ИИ-отчёт через Cloudflare Workers AI, Groq запасной; env в workflow дополнен CF_ACCOUNT_ID/CF_API_TOKEN.
 5. PR #5 (`de7b1ae`) — мобильный обход: `subscription_frag_mobile.json` (97 из 100 серверов, 68 Reality первыми, insecure=0) + README.
+6. PR #6 (`203427e`) — `Memory.md` (этот файл).
+7. PR #7 — сбор расширён: `discover_sources.py` (автопоиск конфигов через GitHub Code Search API, токен GITHUB_TOKEN=github.token в collect_and_test.yml, отчёт output/discover_report.txt, без токена — тихий пропуск); collect_sources.py теперь подмешивает output/telegram_configs.txt в пул (раньше Telegram-конфиги собирались, но в конвейер не попадали — скрытая дыра); IPv6-поддержка в collect_sources.py и filter_clean.py (адреса в квадратных скобках); announce_status.py — раз в сутки (12:00 локального) напоминание про замеры в объявлении.
 
 ## 8. Открытые вопросы / отложенное
 
