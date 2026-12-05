@@ -1,7 +1,12 @@
 """Проверка серверов с российских узлов check-host.net (TCP, vless/trojan).
 Каждый запуск проверяет порцию серверов, которых не проверяли дольше всего,
 и дописывает результат в output/ru_probe.json. Подписку он не меняет:
-файл читает build_subscription.py."""
+файл читает build_subscription.py.
+
+Пробы из РФ — СЛАБЫЙ сигнал: русские узлы check-host.net шумят (в экспериментах
+они часто врут). Поэтому потребители считают сервер «недоступен из РФ» только
+когда ВСЕ проверенные узлы согласны, а главные источники правды — замеры
+пользователя и риск-модель. Выключить пробы совсем: env RU_PROBE_ENABLED=0."""
 import base64
 import json
 import os
@@ -151,7 +156,15 @@ def probe(host, port, nodes):
     return (ok, total) if total else None
 
 
+def probe_enabled():
+    """Пробы можно выключить env-переменной RU_PROBE_ENABLED=0 (тихий пропуск)."""
+    return os.environ.get("RU_PROBE_ENABLED", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
 def main():
+    if not probe_enabled():
+        print("Пробы из РФ выключены (RU_PROBE_ENABLED=0), тихо пропускаем")
+        return
     names, prio = candidates()
     if not names:
         print("Нет vless/trojan для проверки")
