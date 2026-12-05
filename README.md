@@ -10,8 +10,11 @@
 | Основная | `https://raw.githubusercontent.com/KOTETO-stack/KoteitoVPN/main/output/subscription.txt` | 100 лучших серверов, повседневный интернет |
 | Сотовая | `https://raw.githubusercontent.com/KOTETO-stack/KoteitoVPN/main/output/subscription_cellular.txt` | 100 **других** серверов — для LTE/5G и как запасная |
 | Для ИИ | `https://raw.githubusercontent.com/KOTETO-stack/KoteitoVPN/main/output/subscription_ai.txt` | WARP/Tor-нодды, через которые открываются Claude/ChatGPT |
+| Мобильный обход (LTE/5G) | `https://raw.githubusercontent.com/KOTETO-stack/KoteitoVPN/main/output/subscription_frag_mobile.json` | sing-box JSON для Karing: только «невидимые» серверы (Reality и чистый TLS), фрагментация против DPI |
 
 Серверы в основной и сотовой подписках **не пересекаются** — вместе это 200 разных серверов.
+
+**Мобильный обход** — отдельный профиль для телефона: в нём только Reality-серверы и чистый TLS без самоподписных сертификатов (Reality первым). Reality делает трафик неотличимым от обычного HTTPS, а фрагментация прячет SNI от ТСПУ — это вариант «как у блогеров», заточенный под LTE/5G. Импорт в Karing на iPhone: «+» → «Add profile» → вставить ссылку. Ссылка станет рабочей после первой же часовой сборки.
 Обновляется автоматически каждый час. Названия серверов на русском: «🇸🇬 Сингапур», «🇫🇮 Финляндия Хельсинки» и т.д.
 
 ## Что делает система

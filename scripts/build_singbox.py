@@ -5,11 +5,14 @@ build_singbox.py
 Делает из готовой подписки output/subscription_readable.txt подписки в формате sing-box JSON
 с TLS-фрагментацией (обход DPI на стороне клиента) для Karing и Hiddify. Это ТЕСТОВЫЕ
 подписки рядом с обычными: прежние файлы не меняются. Серверы, порядок и названия
-берутся из основной подписки как есть. Четыре варианта (VARIANTS), обычный JSON, не base64:
- - output/subscription_frag.json      fragment + record_fragment (оба)
- - output/subscription_frag_tcp.json  только fragment (режет на TCP-сегменты)
- - output/subscription_frag_rec.json  только record_fragment (режет на TLS-записи)
- - output/subscription_frag_off.json  без фрагментации (КОНТРОЛЬ: тот же JSON, но без
+берутся из основной подписки как есть. Варианты (VARIANTS), обычный JSON, не base64:
+ - output/subscription_frag.json         fragment + record_fragment (оба)
+ - output/subscription_frag_mobile.json  МОБИЛЬНЫЙ: только «невидимые» серверы (Reality
+   и чистый TLS, без самоподписных insecure), Reality первыми; тот же обход DPI,
+   что у frag.json — вариант «как у блогеров», заточенный под LTE/5G
+ - output/subscription_frag_tcp.json     только fragment (режет на TCP-сегменты)
+ - output/subscription_frag_rec.json     только record_fragment (режет на TLS-записи)
+ - output/subscription_frag_off.json     без фрагментации (КОНТРОЛЬ: тот же JSON, но без
    обхода; отделяет эффект фрагментации от эффекта самого формата JSON в клиенте)
 
 Что делает:
@@ -51,10 +54,12 @@ IN_FILE = os.path.join(OUT_DIR, "subscription_readable.txt")
 # (имя файла, fragment, record_fragment)
 VARIANTS = [
     ("subscription_frag.json", True, True),
+    ("subscription_frag_mobile.json", True, True),  # мобильный: только Reality/чистый TLS, Reality первыми
     ("subscription_frag_tcp.json", True, False),
     ("subscription_frag_rec.json", False, True),
     ("subscription_frag_off.json", False, False),   # контроль
 ]
+MOBILE_NAME = "subscription_frag_mobile.json"
 DEFAULT_FP = "chrome"          # отпечаток uTLS для Reality, если в ссылке не указан или неизвестен
 VALID_FP = {"chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized"}
 VALID_ALPN = {"h2", "http/1.1", "h3"}
@@ -273,6 +278,14 @@ def build():
             if n > 1:
                 ob["tag"] = "%s %d" % (base, n)
             outbounds.append(ob)
+        if name == MOBILE_NAME:
+            before = len(outbounds)
+            outbounds = [ob for ob in outbounds
+                         if ob.get("tls", {}).get("enabled")
+                         and not ob.get("tls", {}).get("insecure")]
+            outbounds.sort(key=lambda ob: 0 if ob.get("tls", {}).get("reality", {}).get("enabled") else 1)
+            log("мобильная подписка %s: оставлено %d из %d серверов (Reality первыми, самоподписные убраны)"
+                % (name, len(outbounds), before))
         if not outbounds:
             log("sing-box подписка %s: серверов нет, файл не перезаписан" % name)
             continue
