@@ -36,10 +36,11 @@ README.md содержит таблицу «Быстрый старт» со в�
 
 ## 4. Как устроена система (workflows, каждый час)
 
-- `collect_and_test.yml` (`0 * * * *`): сбор источников → `filter_clean.py` (мусор долой; WARP/Tor/1.1.1.1/insecure → тег `ai_only`) → `ping_test.py` (TCP ≤500мс) → `dns_test.py` → `output/raw_servers.txt`.
-- `build_subscription.yml` (`20 * * * *`): `raw_to_json` → `filter_clean` → `ping_test` → `dns_test` → `geo_flag.py` (страна/город на русском) → `xray_mask.py` (uTLS) → `risk_model.py` → `build_subscription.py` (2 подписки без пересечений, `make_disjoint()`) → `build_singbox.py` (frag-варианты, включая мобильный) → коммит в output/.
-- Прочие: `ru_probe` (`25 */3` — пробы из РФ), `collect_reports` (`*/30`), `security_watch` (`50 * * * *`).
-- Дрейф расписаний GitHub (пропущенные окна) — норма, не чинить.
+- `collect_and_test.yml` (`11 * * * *`): сбор источников → `filter_clean.py` (мусор долой; WARP/Tor/1.1.1.1/insecure → тег `ai_only`) → `ping_test.py` (TCP ≤500мс) → `dns_test.py` → `output/raw_servers.txt`.
+- `build_subscription.yml` (`41 * * * *`): `raw_to_json` → `filter_clean` → `ping_test` → `dns_test` → `geo_flag.py` (страна/город на русском) → `xray_mask.py` (uTLS) → `risk_model.py` → `build_subscription.py` (2 подписки без пересечений, `make_disjoint()`) → `build_singbox.py` (frag-варианты, включая мобильный) → коммит в output/.
+- Прочие: `ru_probe` (`25 */3` — пробы из РФ), `collect_reports` (`17 */2`, + самолечение), `security_watch` (`50 * * * *`), `ai_watchdog` (`40 */6`), `ai_advisor` (`40 3`).
+- Минуты кронов сдвинуты с загруженных «0»/«20» на «11»/«41»/«17» — GitHub реже выбрасывает запуски в топовые минуты. Часовой ритм НЕ менялся (24 раза в сутки).
+- Самолечение: `rescue_schedule.py` в `collect_reports.yml` — если raw_servers.txt старше 3.5 ч и активного запуска сбора нет, принудительно запускает `collect_and_test.yml` через workflow_dispatch (GITHUB_TOKEN это умеет, рекурсии нет) и пишет в Telegram.
 
 ## 5. Принятые решения (почему так)
 
@@ -49,6 +50,8 @@ README.md содержит таблицу «Быстрый старт» со в�
 - **Риск-модель** (`risk_model.py`, Версия 2): логистическая регрессия на признаках (rkn_seen, LTE-архив, ru_probe и т.д.), веса в `data/risk_weights.json`, оценки в `output/risk_scores.json`. Данные: ~827 серверов, ~78 заблокированных (9%), AUC 0.63 и растёт по мере накопления меток. ИИ-отчёт о паттернах блокировок — через **Cloudflare Workers AI** (CF_RUN_URL, модели `@cf/meta/llama-3.3-70b-instruct-fp8-fast` → fallback `@cf/meta/llama-3.1-8b-instruct` → fallback Groq; без секретов — тихий пропуск).
 - **Пробы из РФ — слабый сигнал** (`ru_probe.py`/`build_subscription.py`, PR #10): русские узлы check-host.net шумят (плохо показали себя в экспериментах с Клод), поэтому сервер «недоступен из РФ» теперь только когда ВСЕ проверенные узлы согласны: штраф PROBE_PENALTY_MS только при ratio=0 (частичный отказ не штрафуем), мобильная добавка отбрасывает только при ratio=0 (константа MOBILE_MIN_PROBE удалена), метка «мёртв» в risk_model была единогласной изначально. Выключатель `RU_PROBE_ENABLED=0` (тихий пропуск и в ru_probe.py, и в load_probe). Главные источники правды — замеры пользователя и риск-модель. Русских бесплатных keyless TCP-проб с API кроме check-host.net нет (host-tracker/ping-admin — HTML/ключи/лимиты).
 - **Источники блокировок** (`net_signals.py`): antifilter_allyouneed + community (уже агрегируют rublacklist + zapret-info). Прямой API reestr.rublacklist.net падает (500) — вернуться, когда починят. Роскомсвобода API — тоже падал.
+- **GitHub дропает scheduled-запуски**: крон «каждый час» реально срабатывает 2–4 раза в сутки (история с 20 ноября, все запуски success). Это GitHub-side, не лечится кроном; лечится самолечением (§4). Сторож ловит это как «Сбор серверов: X ч назад (порог 3 ч)».
+- **`timeout-minutes` в caller-джобе reusable workflow (uses: ./...) ЗАПРЕЩЁН** — файл становится невалидным целиком, падает за 0 секунд на каждом пуше. Так сломался run_all.yml в аудите PR #8; в PR #12 убрали, таймауты живут в самих вызываемых workflow.
 - **Проверка сайтов** (`site_check.py`): claude.com / chatgpt.com / youtube.com через каждый сервер → `output/site_reach.json`; где ИИ реально открывается — поднимаются вверх ИИ-подписки.
 - **Мобильный обход** (`build_singbox.py`, вариант `subscription_frag_mobile.json`): честная рамка — шифрование чужих серверов усилить нельзя; «невидимость» = Reality (трафик неотличим от HTTPS) + uTLS (отпечаток браузера) + фрагментация (SNI спрятан от ТСПУ). Это «как у iGaikwad, только для телефонов».
 - **Способы сбора серверов** (обсуждение 2025): внедрены автопоиск через GitHub Code Search, IPv6-поддержка, починка «мёртвого» Telegram-притока, ежедневное напоминание про замеры. Кросс-импорт чужих «живых» подписок отвергнут владельцем как неэтичный. Активное сканирование диапазонов (ZMap-стиль) НЕ делаем и не делаем: слишком долго для Actions, 99% мусора, серая зона — удерживать этот отказ.
@@ -88,6 +91,10 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
 
 11. PR #11 — OONI-таблица в README: у операторов вместо прочерков теперь имена. Источники: свой словарь больших операторов (16 сетей, русские названия) → кэш `asn_names` в output/ooni_censorship_index.json → открытый справочник RIPEstat (без ключей). МегаФона в топ-12 не было только потому, что у него мало измерений за 3 дня — таблица показывает операторов по числу измерений OONI.
 
+12. PR #12 — починка планировщика и run_all (отчёт бота «проблемы со сборкой», сбор 6.4 ч): 
+   - run_all.yml: удалены `timeout-minutes` из 4 caller-джоб (запрещены GitHub для reusable-вызовов, файл падал 0s с 20 ноября) + комментарий-предупреждение.
+   - `scripts/rescue_schedule.py` — самолечение: raw_servers.txt старше 3.5 ч + нет активного запуска → dispatch collect_and_test + Telegram-заметка; любые ошибки тихие, код 0. Шаг в collect_reports.yml (permissions + actions: write, GITHUB_TOKEN=github.token).
+   - Кроны: collect_and_test 0→11, build_subscription 20→41, collect_reports 0→17 (каждые 2 ч). Часовой ритм сохранён.
 ## 8. Открытые вопросы / отложенное
 
 - **Проверить первую CI-сборку после слияний PR #2–#5**: файлы `output/subscription_ai.txt` (у владельца 404), `output/risk_scores.json`, `output/site_reach.json`, `output/subscription_frag_mobile.json` должны появиться в main. Команда: `gh run list --workflow=build_subscription.yml` — смотреть запуски после `de7b1ae`.

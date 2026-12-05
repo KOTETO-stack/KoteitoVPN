@@ -2,7 +2,7 @@ name: Collect User Reports
 
 on:
   schedule:
-    - cron: "0 */2 * * *"
+    - cron: "17 */2 * * *"
   workflow_dispatch:
     inputs:
       update:
@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   collect:
@@ -34,6 +35,13 @@ jobs:
 
       - name: Collect reports
         run: python scripts/collect_reports.py
+
+      - name: Rescue stale schedule
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python scripts/rescue_schedule.py
 
       - name: Commit updated report files
         run: |
