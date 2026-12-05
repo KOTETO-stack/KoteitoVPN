@@ -81,7 +81,9 @@ def parse_config(raw):
             hostport_part = rest.rsplit("@", 1)[1]
         hostport_part = hostport_part.split("/", 1)[0]
 
-        m = re.match(r"^\[?([^\]/:]+)\]?:(\d+)$", hostport_part)
+        m = re.match(r"^\[([0-9a-fA-F:.]+)\]:(\d+)$", hostport_part)
+        if not m:
+            m = re.match(r"^\[?([^\]/:]+)\]?:(\d+)$", hostport_part)
         if not m:
             return None
         host, port = m.group(1), int(m.group(2))

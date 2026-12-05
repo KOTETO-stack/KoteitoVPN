@@ -38,6 +38,9 @@ OUT_FILE = os.path.join(os.path.dirname(__file__), "..", "raw_configs.json")
 
 PROTO_RE = re.compile(r"(?:vless|trojan|hysteria2|hy2)://[^\s\"'<>]+", re.IGNORECASE)
 HOST_PORT_RE = re.compile(r"://[^@/]*@([^:/?#\s]+):(\d{1,5})", re.IGNORECASE)
+# IPv6-адрес в ссылке стоит в квадратных скобках ([2a01:...]:443) — обычный HOST_PORT_RE
+# ломается на первом двоеточии адреса, поэтому скобочная форма проверяется первой.
+BRACKET_HOST_PORT_RE = re.compile(r"://[^@/]*@\[([0-9a-fA-F:.]+)\]:(\d{1,5})", re.IGNORECASE)
 TIMEOUT = 12
 UA = "Mozilla/5.0 (KoteitoVPN-collector)"
 
@@ -77,7 +80,9 @@ def host_port_key(raw):
     """Извлекает (host, port) из ссылки для дедупликации. Если не удалось
     распарсить — возвращает саму строку целиком, чтобы такая запись не
     склеилась ни с чем по ошибке."""
-    m = HOST_PORT_RE.search(raw)
+    m = BRACKET_HOST_PORT_RE.search(raw)
+    if not m:
+        m = HOST_PORT_RE.search(raw)
     if m:
         return (m.group(1).lower(), m.group(2))
     return (raw,)
@@ -123,6 +128,18 @@ def main():
     with cf.ThreadPoolExecutor(max_workers=20) as ex:
         for result in ex.map(fetch_one, urls):
             all_configs.extend(result)
+
+    # Конфиги из Telegram-каналов (collect_telegram.py) раньше собирались, но в пул
+    # не попадали — подключаем их сюда, чтобы они проходили тот же фильтр/пинг/DNS.
+    telegram_file = os.path.join(os.path.dirname(SOURCES_FILE), "output", "telegram_configs.txt")
+    if os.path.exists(telegram_file):
+        try:
+            with open(telegram_file, "r", encoding="utf-8") as f:
+                tg_lines = [l.strip() for l in f if l.strip() and not l.lstrip().startswith("#")]
+            all_configs.extend(tg_lines)
+            print(f"Добавлено из Telegram-каналов: {len(tg_lines)}")
+        except Exception as e:
+            print(f"[skip] telegram_configs.txt -> {e}", file=sys.stderr)
 
     seen = {}
     for raw in all_configs:
