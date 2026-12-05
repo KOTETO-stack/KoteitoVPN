@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""risk_model.py — Версия 1: ИИ-оценка риска блокировки сервера.
+"""risk_model.py — Версия 2: ИИ-оценка риска блокировки сервера.
+
+Версия 2: ИИ-отчёт через Cloudflare Workers AI (секреты CF_ACCOUNT_ID и CF_API_TOKEN,
+они же уже используются ai_advisor/ai_watchdog); GROQ_API_KEY остаётся запасным вариантом.
 
 Идея: РКН сам использует алгоритмы для поиска VPN-серверов. Мы строим зеркальную
 модель — она учится на накопленной истории репозитория и предсказывает, какие
@@ -17,8 +20,8 @@
    (риск 0-100 для каждого сервера пула);
  - build_subscription.py читает risk_scores.json и понижает рискованные
    серверы (штраф в sort_key);
- - опционально (секрет GROQ_API_KEY): Groq-ИИ пишет короткий отчёт «какие
-   паттерны РКН ловит» в output/risk_ai_report.txt и Telegram.
+ - опционально (секреты CF_ACCOUNT_ID + CF_API_TOKEN, или GROQ_API_KEY): ИИ пишет
+   короткий отчёт «какие паттерны РКН ловит» в output/risk_ai_report.txt и Telegram.
 
 Скрипт НИКОГДА не роняет сборку: при любой ошибке — сообщение и код 0.
 """
@@ -50,6 +53,11 @@ ALERT_STATE_FILE = os.path.join(DATA_DIR, "risk_alert_state.json")
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL = "llama-3.3-70b-versatile"
+CF_RUN_URL = "https://api.cloudflare.com/client/v4/accounts/%s/ai/run/%s"
+CF_MODELS = (
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/meta/llama-3.1-8b-instruct",
+)
 
 EPOCHS = 400
 LR = 0.2
@@ -252,30 +260,46 @@ def auc(y, p):
     return wins / (len(pos) * len(neg))
 
 
-def groq_report(feat_names, w, mean, std, pool, scores, n, pos):
-    """Короткий отчёт Groq-ИИ: какие паттерны РКН ловит. None, если ключа нет/ошибка."""
-    key = os.environ.get("GROQ_API_KEY")
-    if not key:
-        print("GROQ_API_KEY не задан — ИИ-комментарий пропущен (модель работает и без него).")
-        return None
-    top = sorted(scores.items(), key=lambda kv: -kv[1]["risk"])[:15]
-    ranked = sorted(zip(feat_names, w), key=lambda t: -abs(t[1]))[:8]
+def _ai_messages(ranked, n, pos, top):
+    """Общий текст запроса для любого ИИ-провайдера."""
     lines = ["Признаки и веса модели (мс-эквивалент важности):"]
     lines += ["- %s: %+.2f" % (k, v) for k, v in ranked]
     lines.append("Обучено на %d серверах, заблокированных %d (%.0f%%)." % (n, pos, 100.0 * pos / max(n, 1)))
     lines.append("Топ серверов с высоким риском:")
     lines += ["- %s риск %d" % (k, v["risk"]) for k, v in top]
-    body = {
-        "model": GROQ_MODEL,
-        "messages": [
-            {"role": "system", "content": "Ты аналитик по блокировкам VPN в России. Отвечай кратко по-русски."},
-            {"role": "user", "content": "\n".join(lines) +
-             "\n\nНапиши короткий отчёт (до 600 знаков): какие паттерны серверов РКН ловит активнее всего "
-             "и какие типы серверов сейчас безопаснее. Без воды."},
-        ],
-        "temperature": 0.3,
-        "max_tokens": 400,
-    }
+    return [
+        {"role": "system", "content": "Ты аналитик по блокировкам VPN в России. Отвечай кратко по-русски."},
+        {"role": "user", "content": "\n".join(lines) +
+         "\n\nНапиши короткий отчёт (до 600 знаков): какие паттерны серверов РКН ловит активнее всего "
+         "и какие типы серверов сейчас безопаснее. Без воды."},
+    ]
+
+
+def _ask_cloudflare(messages):
+    """Cloudflare Workers AI (тот же аккаунт и токен, что у ai_advisor/ai_watchdog)."""
+    account = os.environ.get("CF_ACCOUNT_ID", "").strip()
+    token = os.environ.get("CF_API_TOKEN", "").strip()
+    for model in CF_MODELS:
+        body = {"messages": messages, "max_tokens": 400, "temperature": 0.3}
+        req = urllib.request.Request(CF_RUN_URL % (account, model),
+                                     data=json.dumps(body).encode("utf-8"),
+                                     headers={"Authorization": "Bearer " + token,
+                                              "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            text = (data.get("result") or {}).get("response") or ""
+            if text.strip():
+                return text.strip()
+        except Exception as e:
+            print("Cloudflare Workers AI (%s): ошибка (%s)." % (model.split("/")[-1], e))
+    return None
+
+
+def _ask_groq(messages):
+    """Запасной провайдер Groq (если когда-нибудь появится GROQ_API_KEY)."""
+    key = os.environ.get("GROQ_API_KEY", "").strip()
+    body = {"model": GROQ_MODEL, "messages": messages, "temperature": 0.3, "max_tokens": 400}
     req = urllib.request.Request(GROQ_URL, data=json.dumps(body).encode("utf-8"), headers={
         "Authorization": "Bearer " + key, "Content-Type": "application/json"})
     try:
@@ -285,6 +309,24 @@ def groq_report(feat_names, w, mean, std, pool, scores, n, pos):
     except Exception as e:
         print("Groq: ошибка запроса (%s), отчёт пропущен." % e)
         return None
+
+
+def ai_report(feat_names, w, mean, std, pool, scores, n, pos):
+    """Короткий ИИ-отчёт о паттернах блокировок. Cloudflare приоритетнее, Groq запасной."""
+    if not (os.environ.get("CF_ACCOUNT_ID", "").strip() and os.environ.get("CF_API_TOKEN", "").strip()) \
+            and not os.environ.get("GROQ_API_KEY", "").strip():
+        print("CF_ACCOUNT_ID/CF_API_TOKEN (или GROQ_API_KEY) не заданы — ИИ-комментарий пропущен "
+              "(модель работает и без него).")
+        return None
+    top = sorted(scores.items(), key=lambda kv: -kv[1]["risk"])[:15]
+    ranked = sorted(zip(feat_names, w), key=lambda t: -abs(t[1]))[:8]
+    messages = _ai_messages(ranked, n, pos, top)
+    text = None
+    if os.environ.get("CF_ACCOUNT_ID", "").strip() and os.environ.get("CF_API_TOKEN", "").strip():
+        text = _ask_cloudflare(messages)
+    if text is None and os.environ.get("GROQ_API_KEY", "").strip():
+        text = _ask_groq(messages)
+    return text or None
 
 
 def send_telegram(text):
@@ -377,7 +419,7 @@ def main():
     except OSError as e:
         print("Оценки не записаны: %s" % e)
 
-    report = groq_report(list(FEATURES), w, mean, std, pool, scores, n, pos)
+    report = ai_report(list(FEATURES), w, mean, std, pool, scores, n, pos)
     if report:
         try:
             with open(REPORT_FILE, "w", encoding="utf-8") as f:
