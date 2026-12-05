@@ -7,6 +7,9 @@ ooni_censorship_index.py
 пишет его в output/ooni_censorship_index.json. Файл читает build_subscription.py:
 при pressure_percent >= OONI_PRESSURE_THRESHOLD бонусы Reality и TCP-серверов
 усиливаются. Серверы OONI не раздаёт, это только индикатор.
+Имена операторов: свой словарь больших операторов, дальше открытый справочник
+RIPEstat (stat.ripe.net, без ключей); имена кэшируются в output/ooni_censorship_index.json
+(ключ asn_names), чтобы не дёргать справочник лишний раз. Без справочника — просто номер сети.
 
 Как считается: OONI API (aggregation), тест web_connectivity, страна RU, за
 последние WINDOW_DAYS суток. pressure_percent = (anomaly + confirmed) / measurement * 100.
@@ -29,6 +32,7 @@ ooni_censorship_index.py
 """
 import json
 import os
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -42,6 +46,9 @@ WINDOW_DAYS = 3
 MIN_MEASUREMENTS = 200
 TIMEOUT = 40
 
+RIPESTAT_URL = "https://stat.ripe.net/data/as-overview/data.json?resource=%s"
+RIPESTAT_TIMEOUT = 10
+
 OPERATORS_TOP = 12                  # сколько крупнейших провайдеров показывать
 OPERATOR_MIN_MEASUREMENTS = 100     # меньше измерений = провайдер не показывается
 # Названия по номерам сетей (проверены по справочникам AS); у остальных только номер.
@@ -51,6 +58,17 @@ OPERATOR_NAMES = {
     "AS3216": "Билайн (Вымпелком)",
     "AS12389": "Ростелеком",
     "AS20485": "ТрансТелеКом",
+    "AS8402": "Билайн (Корбина)",
+    "AS42610": "Ростелеком (NCNET)",
+    "AS39028": "ЭР-Телеком (Дом.ру)",
+    "AS25513": "МГТС",
+    "AS31200": "Новотелеком",
+    "AS50716": "Telecom.ru",
+    "AS8369": "Интерсвязь",
+    "AS35807": "SkyNet (СПб)",
+    "AS197078": "Ярнет",
+    "AS34602": "МегаСвязь (Starlink)",
+    "AS25159": "МегаФон (MVNO)",
 }
 
 
@@ -98,8 +116,20 @@ def _asn_key(value):
     return "AS" + s if s.isdigit() else ""
 
 
-def collect_operators(since, until):
-    """Давление блокировок по провайдерам (probe_asn), крупнейшие сверху."""
+def ripe_holder(asn):
+    """Имя сети из открытого справочника RIPEstat или пустая строка."""
+    try:
+        with urllib.request.urlopen(RIPESTAT_URL % asn, timeout=RIPESTAT_TIMEOUT) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        return str(((data or {}).get("data") or {}).get("holder", "") or "").strip()
+    except Exception as e:
+        print("OONI: справочник RIPEstat для %s недоступен (%s)" % (asn, e))
+        return ""
+
+
+def collect_operators(since, until, known=None):
+    """Давление блокировок по провайдерам (probe_asn), крупнейшие сверху.
+    known — кэш имён из прошлого запуска (asn_names в output-файле)."""
     rows = fetch_rows(since, until, "probe_asn")
     ops = []
     for r in rows:
@@ -120,7 +150,15 @@ def collect_operators(since, until):
             "pressure": round((a + c) / float(m) * 100, 1),
         })
     ops.sort(key=lambda o: -o["measurements"])
-    return ops[:OPERATORS_TOP]
+    ops = ops[:OPERATORS_TOP]
+    known = known or {}
+    for o in ops:
+        o["name"] = OPERATOR_NAMES.get(o["asn"]) or known.get(o["asn"], "")
+        if not o["name"]:
+            o["name"] = ripe_holder(o["asn"])
+            if o["name"]:
+                time.sleep(0.3)
+    return ops
 
 
 def collect_blocking_types(since, until):
@@ -177,8 +215,9 @@ def main():
     }
 
     old = load_old()
+    known = old.get("asn_names") if isinstance(old.get("asn_names"), dict) else {}
     try:
-        ops = collect_operators(since, until)
+        ops = collect_operators(since, until, known)
     except Exception as e:
         print("OONI: операторы не получены (%s)" % e)
         ops = []
@@ -189,6 +228,11 @@ def main():
         types = {}
     result["operators"] = ops or old.get("operators", [])
     result["blocking_types"] = types or old.get("blocking_types", {})
+    names = dict(known)
+    for o in result["operators"]:
+        if isinstance(o, dict) and o.get("asn") and o.get("name"):
+            names[o["asn"]] = o["name"]
+    result["asn_names"] = names
 
     os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
     with open(OUT_FILE, "w", encoding="utf-8") as f:
