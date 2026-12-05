@@ -16,6 +16,7 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       ALLOWED_REPORTER_IDS: ${{ secrets.ALLOWED_REPORTER_IDS }}

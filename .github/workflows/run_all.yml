@@ -12,23 +12,27 @@ permissions:
 
 jobs:
   collect:
+    timeout-minutes: 90
     uses: ./.github/workflows/collect_and_test.yml
     secrets: inherit
 
   probe:
     needs: collect
     if: ${{ !cancelled() && needs.collect.result == 'success' }}
+    timeout-minutes: 20
     uses: ./.github/workflows/ru_probe.yml
     secrets: inherit
 
   advise:
     needs: [collect, probe]
     if: ${{ !cancelled() && needs.collect.result == 'success' }}
+    timeout-minutes: 15
     uses: ./.github/workflows/ai_advisor.yml
     secrets: inherit
 
   build:
     needs: [collect, probe, advise]
     if: ${{ !cancelled() && needs.collect.result == 'success' }}
+    timeout-minutes: 15
     uses: ./.github/workflows/build_subscription.yml
     secrets: inherit
