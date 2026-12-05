@@ -11,8 +11,8 @@ build_subscription.py
 
 Как делится пул:
  - конфиги сортируются по sort_key (пинг с бонусами Reality, стабильных транспортов,
-   маскировки, подтверждений пользователей, давления блокировок и советов ИИ;
-   штраф за недоступность из РФ по output/ru_probe.json);
+   маскировки, подтверждений пользователей, давления блокировок и советов ИИ; штраф за недоступность из РФ по output/ru_probe.json — только
+   когда ВСЕ русские узлы проверки согласны (узлы шумят, сигнал слабый));
  - серверы, зелёные на мобильной сети не позже LTE_PIN_DAYS дней назад (lte_results.txt),
    закрепляются: идут первыми и не режутся лимитом MAX_PER_COUNTRY (всё равно не больше
    MAX_SERVERS в подписке);
@@ -39,8 +39,8 @@ build_subscription.py
 Мобильная добавка (MOBILE_QUOTA серверов в КАЖДУЮ подписку), из НАШЕГО пула:
  - сначала серверы из России (MOBILE_COUNTRIES), которых нет в основной выдаче:
    лучшие по проверке из РФ (ru_probe.json), затем без данных проверки;
- - затем зарубежные серверы, которые ответили из РФ не менее чем у доли
-   MOBILE_MIN_PROBE узлов;
+ - затем зарубежные серверы; отбрасываются только те, кого ВСЕ русские узлы
+   проверки назвали недоступными (пробы из РФ — слабый сигнал, узлы шумят);
  - серверы из ТСПУ-сетей (в основном Cloudflare) в добавку не берутся
    (MOBILE_EXCLUDE_TSPU = True): они отвечают российской точке, но на LTE
    обычно красные; число пропущенных пишется в лог;
@@ -183,7 +183,7 @@ RISK_MAX_PENALTY_MS = 150             # максимальный штраф ри
 LTE_RED_DROP = True                   # сервер с живым красным замером LTE уходит из подписки
 LTE_RED_DROP_MAX_SHARE = 0.4          # красных больше этой доли пула: похоже на проблему сети, не убираем
 
-PROBE_PENALTY_MS = 100                # максимальный штраф за недоступность из РФ (0 = выключено)
+PROBE_PENALTY_MS = 100                # штраф, когда ВСЕ русские узлы назвали сервер недоступным (0 = выключено)
 PROBE_TTL_HOURS = 48                  # старше этого результат проверки не учитывается
 
 SIGNALS_ENABLED = True                # списки РКН, сети ТСПУ, приоритет стран (scripts/net_signals.py)
@@ -192,7 +192,6 @@ MOBILE_EXCLUDE_TSPU = True            # в мобильную добавку н�
 
 MOBILE_QUOTA = 40                     # серверов мобильной добавки в КАЖДУЮ подписку (0 = выключено)
 MOBILE_COUNTRIES = {"RU"}             # страны, которые берём ТОЛЬКО для мобильной добавки
-MOBILE_MIN_PROBE = 0.5                # доля российских узлов, ответивших серверу (для проверенных)
 
 SHRINK_GUARD = 0.4                    # новая подписка меньше этой доли прошлой: файл не перезаписывается (0 = выключено)
                                       # 0.4, а не 0.6, пока подписки ужимаются с 200 до 100; после первой удачной сборки можно вернуть 0.6
@@ -230,6 +229,8 @@ def load_reports():
 
 def load_probe():
     """Читает output/ru_probe.json (результаты проверки с российских узлов)."""
+    if os.environ.get("RU_PROBE_ENABLED", "1").strip().lower() in ("0", "false", "no", "off"):
+        return {}
     if (PROBE_PENALTY_MS <= 0 and MOBILE_QUOTA <= 0) or not os.path.exists(PROBE_FILE):
         return {}
     try:
@@ -540,13 +541,14 @@ def probe_ratio(c, probe, now_ts):
 
 
 def probe_penalty_ms(c, probe, now_ts) -> float:
-    """Штраф за недоступность из РФ: доля не ответивших узлов * PROBE_PENALTY_MS."""
+    """Штраф за недоступность из РФ: только когда ВСЕ проверенные узлы не ответили.
+    Частичный отказ — шум русских узлов, не штрафуем."""
     if PROBE_PENALTY_MS <= 0:
         return 0
     ratio = probe_ratio(c, probe, now_ts)
-    if ratio is None:
+    if ratio is None or ratio > 0:
         return 0
-    return PROBE_PENALTY_MS * (1.0 - ratio)
+    return PROBE_PENALTY_MS
 
 
 def make_sort_key(reports, now, probe, sig=None):
@@ -827,7 +829,8 @@ def is_tspu_server(sig, c):
 def pick_mobile(configs, groups, sort_key, probe, sig=None):
     """Выбирает кандидатов мобильной добавки из нашего же пула.
     Порядок: серверы из MOBILE_COUNTRIES (лучшие по проверке из РФ, потом без
-    данных), затем зарубежные, ответившие из РФ не менее чем у MOBILE_MIN_PROBE.
+    данных), затем зарубежные. Сервер пропускается только когда ВСЕ русские узлы
+    проверки назвали его недоступным (пробы из РФ — слабый сигнал).
     Серверы, уже вошедшие в подписки, пропускаются; серверы из списков РКН тоже
     (если MOBILE_EXCLUDE_RKN), и серверы из ТСПУ-сетей (если MOBILE_EXCLUDE_TSPU)."""
     now_ts = time.time()
@@ -854,17 +857,16 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
                 tspu_skipped += 1
                 continue
         ratio = probe_ratio(c, probe, now_ts)
+        if ratio == 0:
+            continue
         is_mob_country = c.get("country_code", "??") in MOBILE_COUNTRIES
         if is_mob_country:
             ru_total += 1
             if ratio is not None:
                 ru_probed += 1
-                if ratio < MOBILE_MIN_PROBE:
-                    continue
         else:
-            if ratio is None or ratio < MOBILE_MIN_PROBE:
-                continue
-            foreign_ok += 1
+            if ratio is not None:
+                foreign_ok += 1
         cdn = is_cdn_server(c)
         score = sort_key(c) - (CDN_MOBILE_BONUS_MS if cdn else 0)
         cands.append((0 if is_mob_country else 1,
