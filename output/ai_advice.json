@@ -2,29 +2,44 @@
   "rules": [
     {
       "field": "protocol",
-      "value": "hysteria2",
-      "weight": -10
-    },
-    {
-      "field": "protocol",
       "value": "vless",
-      "weight": 5
+      "weight": 10
     },
     {
       "field": "security",
       "value": "reality",
-      "weight": 3
+      "weight": 8
     },
     {
       "field": "port",
       "value": "443",
-      "weight": 2
+      "weight": 6
     },
     {
       "field": "country",
       "value": "🇺🇸",
-      "weight": -5
+      "weight": 4
+    },
+    {
+      "field": "protocol",
+      "value": "hysteria2",
+      "weight": -12
+    },
+    {
+      "field": "security",
+      "value": "none",
+      "weight": -4
+    },
+    {
+      "field": "port",
+      "value": "8080",
+      "weight": -2
+    },
+    {
+      "field": "country",
+      "value": "🇷🇺",
+      "weight": -6
     }
   ],
-  "comment": "Протокол hysteria2 имеет низкий приоритет из-за проблем с подключением, в то время как vless и reality имеют более высокий приоритет"
+  "comment": "Протокол vless и безопасность reality имеют высокий приоритет, в то время как hysteria2 и отсутствие безопасности имеют низкий приоритет"
 }
