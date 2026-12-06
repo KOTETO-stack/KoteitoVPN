@@ -111,7 +111,7 @@ HELP = (
     "признаки (SNI, отпечаток, flow, защита, транспорт). Ключи, uuid и short_id в файл не пишу.\n\n"
     "Цвет: з, g, + = зелёный; к, r, - = красный; ф = зелёный с фрагментацией; х = красный с фрагментацией.\n"
     "Замеры ф/х идут в файл как F/X — lte_learn их читает отдельно от обычных G/R.\n"
-    "Серверы ИИ-подписки (WARP/Tor) ищутся по названию как обычные, они под последним номером #N.\n"
+    "Серверы для ИИ (WARP/Tor) теперь в конце основных подписок — ищутся по названию как обычные.\n"
     "Команды: /last [N] последние записи, /stats сводка, /undo убрать записи последнего "
     "сообщения, /clean почистить старое сейчас.\n"
     "Время записей считаю по Москве. Ответ приходит в течение 5-15 минут."
@@ -286,15 +286,14 @@ def with_features(base, feat):
 #                          подписки: название -> адрес
 # =====================================================================
 def subscription_files():
-    """[(номер группы, путь)] для output/subscription_readable.txt, ..._cellular_readable.txt, ..._3_readable.txt."""
+    """[(номер группы, путь)] для output/subscription_readable.txt и ..._cellular_readable.txt."""
     out = [(1, os.path.join(OUT_DIR, "subscription_readable.txt")),
            (2, os.path.join(OUT_DIR, "subscription_cellular_readable.txt"))]
     n = 3
     while os.path.exists(os.path.join(OUT_DIR, "subscription_%d_readable.txt" % n)):
         out.append((n, os.path.join(OUT_DIR, "subscription_%d_readable.txt" % n)))
         n += 1
-    if os.path.exists(os.path.join(OUT_DIR, "subscription_ai_readable.txt")):
-        out.append((n, os.path.join(OUT_DIR, "subscription_ai_readable.txt")))
+    # ИИ-серверы слились в основные подписки — отдельного номера в списке больше нет
     return out
 
 

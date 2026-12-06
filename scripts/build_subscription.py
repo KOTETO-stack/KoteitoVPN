@@ -1105,8 +1105,8 @@ def main():
     ai_list = [c for c in configs if c.get("ai_only")]
     configs = [c for c in configs if not c.get("ai_only")]
     if ai_list:
-        print(f"Подписка для ИИ: выделено {len(ai_list)} серверов "
-              f"(WARP/Tor/onion/1.1.1.1/insecure), в основных подписках их не будет.")
+        print(f"Серверы для ИИ: выделено {len(ai_list)} "
+              f"(WARP/Tor/onion/1.1.1.1/insecure) — добавим их в конец основных подписок.")
 
     reports = load_reports()
     probe = load_probe()
@@ -1147,20 +1147,10 @@ def main():
     except Exception as e:
         print("Развятие подписок пропущено: %s" % e)
 
-    written = []
-    for i, group in enumerate(groups):
-        out_sub, out_readable = output_paths(i)
-        if sig is not None:
-            try:
-                rkn_n, tspu_n = sig.group_stats(group)
-                print(f"[{label_for(i)}] из {len(group)} серверов в списках РКН: {rkn_n}, в ТСПУ-сетях: {tspu_n}.")
-            except Exception:
-                pass
-        if render_subscription(group, reports, now, probe, out_sub, out_readable, label_for(i)):
-            written.append((i, group))
-
-    print_asn_map(written, load_asn())
-
+    # Серверы для ИИ живут в конце основных подписок (просьба владельца: всё в двух
+    # подписках, никто не ставит четыре). Отдельный файл subscription_ai.txt
+    # продолжаем писать для совместимости уже установленных ссылок.
+    ai_uniq = []
     if ai_list:
         ai_list = drop_rkn_blocked(ai_list, sig)
         ai_list = drop_lte_dead(ai_list, sig)
@@ -1175,16 +1165,35 @@ def main():
             return sort_key(c) - bonus
 
         seen = set()
-        ai_uniq = []
         for c in sorted(ai_list, key=ai_sort_key):
             if c["raw"] in seen:
                 continue
             seen.add(c["raw"])
             ai_uniq.append(c)
         ai_uniq = ai_uniq[:AI_MAX_SERVERS]
+        for i, c in enumerate(ai_uniq):
+            groups[i % len(groups)].append(c)
+        print(f"Серверы для ИИ добавлены в конец основных подписок: {len(ai_uniq)} "
+              f"(примерно по {len(ai_uniq) // max(1, len(groups))}+ на подписку).")
+
+    written = []
+    for i, group in enumerate(groups):
+        out_sub, out_readable = output_paths(i)
+        if sig is not None:
+            try:
+                rkn_n, tspu_n = sig.group_stats(group)
+                print(f"[{label_for(i)}] из {len(group)} серверов в списках РКН: {rkn_n}, в ТСПУ-сетях: {tspu_n}.")
+            except Exception:
+                pass
+        if render_subscription(group, reports, now, probe, out_sub, out_readable, label_for(i)):
+            written.append((i, group))
+
+    print_asn_map(written, load_asn())
+
+    if ai_uniq:
         render_subscription(ai_uniq, reports, now, probe, OUT_SUB_AI, OUT_READABLE_AI, "для ИИ")
     else:
-        print("Подписка для ИИ: серверов нет.")
+        print("Серверов для ИИ нет — отдельный ИИ-файл не обновляется.")
 
     try:
         import build_singbox
