@@ -95,6 +95,9 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
    - run_all.yml: удалены `timeout-minutes` из 4 caller-джоб (запрещены GitHub для reusable-вызовов, файл падал 0s с 20 ноября) + комментарий-предупреждение.
    - `scripts/rescue_schedule.py` — самолечение: raw_servers.txt старше 3.5 ч + нет активного запуска → dispatch collect_and_test + Telegram-заметка; любые ошибки тихие, код 0. Шаг в collect_reports.yml (permissions + actions: write, GITHUB_TOKEN=github.token).
    - Кроны: collect_and_test 0→11, build_subscription 20→41, collect_reports 0→17 (каждые 2 ч). Часовой ритм сохранён.
+13. PR #13 — разбор отчёта Kilo (внешний ИИ-аудит, 12 пунктов): подтверждены и исправлены 6 мелких —
+   /undo удаляет последнее вхождение (дубли); /undo и /clean в группе только для владельца (id из LTE_BOT_ALLOWED); дата сообщения клэмпится к текущему времени (подделка будущей даты не ломает чистку); xray_mask не падает на битом/отсутствующем geo_configs.json (пишет пустой список); security_watch понимает кавычки в diff-заголовках (имена с пробелами); lte_table strip "[]" для IPv6 [::1]:443.
+   ЛОЖНЫЕ тревоги Kilo (не чинить): GITHUB_TOKEN -> models.github.ai — это сервис самого GitHub, токен дефолтный read-only; ip-api.com — штатный источник гео, как у geo_flag.py, адреса серверов публичны; ru_mode с rec["cc"] — cc ставится в prepare() для серверов текущего пула (докстринг так и говорит); MAX_PER_PORT — сознательно мягкий лимит (комментарий в коде); "#" в rename_uri кодируется quote() в %23; подсчёт "=" в поле desc — рабочая эвристика.
 ## 8. Открытые вопросы / отложенное
 
 - **Проверить первую CI-сборку после слияний PR #2–#5**: файлы `output/subscription_ai.txt` (у владельца 404), `output/risk_scores.json`, `output/site_reach.json`, `output/subscription_frag_mobile.json` должны появиться в main. Команда: `gh run list --workflow=build_subscription.yml` — смотреть запуски после `de7b1ae`.

@@ -43,6 +43,7 @@ def parse_results(path):
                     print("пропущена строка %d (нужно: метка;G или R;host:port): %s" % (n, line))
                 continue
             host, _, port = p[2].rpartition(":")
+            host = host.strip("[]")   # IPv6 в скобках [::1]:443 -> ::1
             if not host or not port.isdigit():
                 print("пропущена строка %d (нет host:port): %s" % (n, line))
                 continue

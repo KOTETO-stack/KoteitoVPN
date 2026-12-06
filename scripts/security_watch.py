@@ -89,6 +89,19 @@ def git(*args):
 # ---------------------------------------------------------------------
 # разбор diff
 # ---------------------------------------------------------------------
+def diff_header_file(line):
+    """Имя файла из строки "diff --git a/X b/Y" — с учётом кавычек (пробелы/спецсимволы в имени)."""
+    if '"' in line:
+        # git экранирует такие имена кавычками: diff --git "a/x y.py" "b/x y.py"
+        quoted = re.findall(r'"([^"]+)"', line)
+        for q in reversed(quoted):
+            if q.startswith("b/"):
+                return q[2:]
+        return None
+    m = re.match(r"diff --git a/(.+) b/(.+)$", line)
+    return m.group(2) if m else None
+
+
 def analyze(before, after):
     diff = git("diff", "--unified=0", "--no-color", before, after, "--", *PROTECTED)
     findings = []
@@ -97,8 +110,7 @@ def analyze(before, after):
 
     for line in diff.splitlines():
         if line.startswith("diff --git "):
-            m = re.match(r"diff --git a/(.+) b/(.+)$", line)
-            current = m.group(2) if m else None
+            current = diff_header_file(line)
             continue
         if line.startswith("new file mode") and current:
             new_files.add(current)
