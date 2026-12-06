@@ -43,8 +43,16 @@ def mask_uri(raw: str) -> str:
 
 
 def main():
-    with open(IN_FILE, "r", encoding="utf-8") as f:
-        configs = json.load(f)
+    try:
+        with open(IN_FILE, "r", encoding="utf-8") as f:
+            configs = json.load(f)
+    except Exception as e:
+        # вход отсутствует или битый: не роняем сборку, отдаём пустой список дальше по цепочке
+        print(f"geo_configs.json не читается ({e}), маскировка пропущена, на выходе пустой список")
+        configs = []
+        with open(OUT_FILE, "w", encoding="utf-8") as f:
+            json.dump(configs, f, ensure_ascii=False, indent=2)
+        return
 
     for c in configs:
         try:

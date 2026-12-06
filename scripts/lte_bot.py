@@ -498,9 +498,13 @@ def handle_text(text, when, state, lines, servers):
             return "Нечего отменять: нет записей от последнего сообщения."
         removed = 0
         for b in batch:
-            if b in lines:
-                lines.remove(b)
-                removed += 1
+            # удаляем ПОСЛЕДНЕЕ вхождение (записи добавляются в конец);
+            # lines.remove() берёт первое и при дублях отменял бы не то
+            for i in range(len(lines) - 1, -1, -1):
+                if lines[i] == b:
+                    del lines[i]
+                    removed += 1
+                    break
         state["last_batch"] = []
         return "Отменено записей: %d." % removed
     if low.startswith("/clean"):
@@ -797,11 +801,18 @@ def process(token=None):
             continue
         if chat is None:
             continue
+        # изменяющие команды (/undo, /clean) — только для владельца (id из списка):
+        # если бот живёт в групповом чате, его участники не должны трогать данные
+        if str(chat) in allowed and frm not in allowed and text.strip().lower().startswith(("/undo", "/clean")):
+            outbox.append({"chat_id": chat, "text": "Команды отмены и чистки доступны только владельцу (добавь свой id в секрет LTE_BOT_ALLOWED)."})
+            continue
         if not text:
             outbox.append({"chat_id": chat, "text": "Пока понимаю только текст. Скриншоты не разбираю: "
                            "пришли строки вида «з Германия Оффенбах 86» или JSON сервера из Karing."})
             continue
         when = datetime.fromtimestamp(int(msg.get("date", 0)) or datetime.now(TZ).timestamp(), TZ)
+        # дата из сообщения может быть подделана клиентом: будущие даты ломают чистку по возрасту
+        when = min(when, datetime.now(TZ))
         try:
             reply = handle_text(text, when, state, lines, servers)
         except Exception as e:
