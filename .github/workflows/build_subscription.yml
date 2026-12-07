@@ -78,7 +78,7 @@ jobs:
         run: |
           git config user.name "koteito-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add output/subscription*.txt output/ad_block_rules.txt docs/
+          git add output/subscription*.txt output/ad_block_rules.txt output/ad_block_rules.srs docs/
           git add output/subscription_frag*.json 2>/dev/null || true
           git add output/ooni_censorship_index.json 2>/dev/null || true
           git add output/country_priority.json 2>/dev/null || true
