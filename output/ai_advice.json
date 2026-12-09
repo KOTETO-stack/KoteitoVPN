@@ -2,34 +2,39 @@
   "rules": [
     {
       "field": "protocol",
-      "value": "hysteria2",
-      "weight": -10
-    },
-    {
-      "field": "security",
-      "value": "none",
-      "weight": -5
-    },
-    {
-      "field": "port",
-      "value": "443",
-      "weight": 10
-    },
-    {
-      "field": "country",
-      "value": "🇺🇸",
-      "weight": 5
-    },
-    {
-      "field": "protocol",
       "value": "vless",
-      "weight": 5
+      "weight": 10
     },
     {
       "field": "security",
       "value": "reality",
-      "weight": 5
+      "weight": 8
+    },
+    {
+      "field": "port",
+      "value": "443",
+      "weight": 12
+    },
+    {
+      "field": "country",
+      "value": "🇺🇸",
+      "weight": 6
+    },
+    {
+      "field": "protocol",
+      "value": "hysteria2",
+      "weight": -15
+    },
+    {
+      "field": "security",
+      "value": "none",
+      "weight": -8
+    },
+    {
+      "field": "port",
+      "value": "8443",
+      "weight": -4
     }
   ],
-  "comment": "Понижаем приоритет hysteria2 и не защищенных соединений, повышаем приоритет серверов в США и используемых чаще"
+  "comment": "Пользователям в России рекомендуется использовать vless и reality для повышения безопасности и стабильности соединения"
 }
