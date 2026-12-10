@@ -1,0 +1,105 @@
+name: Heartbeat
+
+# Метроном сборки. Проблема: GitHub сильно троттлит частые cron-расписания — часовые
+# «Collect and Test» и «Build Final Subscription» фактически ходили раз в 12-14 часов,
+# и подписки не обновлялись часами. Решение: этот workflow держит конвейер сам —
+# каждый цикл (≈час) запускает сборку и опрос бота замеров, а в начале ставит
+# в очередь СВОЁ продолжение через workflow_dispatch (GITHUB_TOKEN может dispatch'ить —
+# документированное исключение из запрета рекурсивных запусков). Цепочка живёт 24/7
+# независимо от троттлинга расписаний. Cron ниже — только подстраховка раз в сутки.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/heartbeat.yml"
+  schedule:
+    - cron: "23 5 * * *"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: koteito-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+
+      - name: Поставить в очередь продолжение цепочки
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          queued=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=heartbeat.yml --status=queued --json databaseId --jq 'length' 2>/dev/null || echo 0)
+          if [ "$queued" = "0" ]; then
+            gh workflow run heartbeat.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "Продолжение цепочки поставлено в очередь."
+          else
+            echo "Продолжение уже в очереди ($queued), не дублирую."
+          fi
+
+      - name: "Часовые циклы: сборка + опрос бота"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
+          LTE_BOT_ALLOWED: ${{ secrets.LTE_BOT_ALLOWED || secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          # дождаться запуска workflow, созданного ПОСЛЕ момента $2 (unix), и дождаться его конца
+          wait_run () {
+            for w in $(seq 1 40); do
+              rid=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow="$1" --json databaseId,createdAt,event \
+                --jq "[.[] | select(.event==\"workflow_dispatch\") | select((.createdAt|fromdateiso8601) >= $2)] | .[0].databaseId // empty" 2>/dev/null | head -1)
+              if [ -n "$rid" ]; then
+                gh run watch "$rid" --repo "$GITHUB_REPOSITORY" --exit-status --interval 30 \
+                  && return 0
+                echo "$1: запуск завершился с ошибкой, продолжаю по плану"
+                return 0
+              fi
+              sleep 15
+            done
+            echo "$1: запуск не появился за 10 минут, пропускаю"
+          }
+          for i in 1 2 3 4; do
+            echo "=== Цикл $i: сборка подписок ==="
+            t=$(date -u +%s)
+            gh workflow run collect_and_test.yml --repo "$GITHUB_REPOSITORY" --ref main || true
+            wait_run collect_and_test.yml "$t"
+            t=$(date -u +%s)
+            gh workflow run build_subscription.yml --repo "$GITHUB_REPOSITORY" --ref main || true
+            wait_run build_subscription.yml "$t"
+            echo "=== Цикл $i: опрос бота замеров ==="
+            git config user.name "koteito-bot"
+            git config user.email "bot@users.noreply.github.com"
+            ok=0
+            for a in 1 2 3; do
+              git fetch origin main
+              git reset --hard origin/main
+              python3 scripts/lte_bot.py process || true
+              for f in lte_results.txt data/lte_bot_state.json data/lte_results_archive.txt; do
+                [ -e "$f" ] && git add "$f"
+              done
+              if git diff --cached --quiet; then
+                echo "Новых замеров нет"
+                ok=1
+                break
+              fi
+              git commit -m "lte-bot: замеры (heartbeat)"
+              if git push origin HEAD:main; then
+                ok=1
+                break
+              fi
+              sleep 5
+            done
+            python3 scripts/lte_bot.py send || true
+            echo "=== Цикл $i готов, сплю 20 минут ==="
+            sleep 1200
+          done
