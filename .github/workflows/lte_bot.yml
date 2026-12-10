@@ -2,7 +2,10 @@ name: LTE Bot
 
 # Основной режим: Cloudflare Worker принимает сообщение от Telegram и запускает этот workflow,
 # передавая сообщение (JSON) во входе update.
-# Запасной режим опроса (если у бота снят webhook): раскомментируй две строки с cron ниже.
+# Основной режим теперь — ОПРОС: Actions сами забирают сообщения из Telegram каждые 5 минут,
+# сторонние сервисы не нужны (Worker, который раньше запускал workflow по webhook, молчит).
+# Режим Worker (webhook + workflow_dispatch с LTE_UPDATE) тоже продолжает работать:
+# если Worker оживёт, просто закомментируй блок schedule ниже.
 on:
   workflow_dispatch:
     inputs:
@@ -10,8 +13,8 @@ on:
         description: "Сообщение Telegram в JSON (подставляет Worker; при ручном запуске можно оставить пустым)"
         required: false
         default: ""
-  # schedule:
-  #   - cron: "*/5 * * * *"
+  schedule:
+    - cron: "*/5 * * * *"
 
 permissions:
   contents: write
