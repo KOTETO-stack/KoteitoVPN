@@ -11,7 +11,7 @@ on:
   workflow_dispatch: {}
 
 permissions:
-  contents: read
+  contents: write
   models: read
 
 jobs:
@@ -40,3 +40,39 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python3 scripts/security_watch.py
+
+      # План Б для бота замеров: cron */5 в lte_bot.yml GitHub так и не зарегистрировал,
+      # поэтому опрос замеров живёт здесь — на УЖЕ работающем часовом расписании.
+      # Правки этого файла не ломают его расписание (проверено на build_subscription).
+      # Если cron lte_bot.yml всё же заведётся — оба опроса безопасны (offset в state),
+      # и тогда этот шаг можно убрать.
+      - name: LTE Bot — опрос замеров
+        if: always()
+        env:
+          LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
+          LTE_BOT_ALLOWED: ${{ secrets.LTE_BOT_ALLOWED || secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          git config user.name "koteito-bot"
+          git config user.email "bot@users.noreply.github.com"
+          ok=0
+          for i in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            python3 scripts/lte_bot.py process
+            for f in lte_results.txt data/lte_bot_state.json data/lte_results_archive.txt; do
+              [ -e "$f" ] && git add "$f"
+            done
+            if git diff --cached --quiet; then
+              echo "Новых замеров нет"
+              ok=1
+              break
+            fi
+            git commit -m "lte-bot: замеры (security watch)"
+            if git push origin HEAD:main; then
+              ok=1
+              break
+            fi
+            echo "push не удался (попытка $i), повторяю"
+            sleep 5
+          done
+          python3 scripts/lte_bot.py send || true
