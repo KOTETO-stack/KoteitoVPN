@@ -19,8 +19,10 @@ workflow lte_bot.yml раз в 5 минут забирает новые сооб
   Режим Worker (основной). Cloudflare Worker принимает webhook Telegram и сразу запускает workflow,
   передавая сообщение в переменной окружения LTE_UPDATE (JSON одного update). Ответ приходит
   в конце запуска, обычно за минуту. Повторно пришедший update (по update_id) пропускается.
-  Режим опроса (запасной). Без LTE_UPDATE бот сам забирает сообщения через getUpdates.
-  Работает только если у бота снят webhook (см. deleteWebhook) и в lte_bot.yml включён cron.
+  Режим опроса (основной с 09.12.2026). Без LTE_UPDATE бот сам забирает сообщения через
+  getUpdates каждые 5 минут (cron в lte_bot.yml). Worker не нужен: если на боте остался
+  его webhook, Telegram отвечает 409 — бот снимает webhook (deleteWebhook) и повторяет
+  getUpdates автоматически. Чтобы вернуть режим Worker — закомментируй schedule в lte_bot.yml.
 
 Что понимает (одна строка = один сервер, можно присылать несколько строк в одном сообщении):
   з 45.145.43.151:443 86        зелёный сервер по адресу, число = мс (необязательно)
@@ -352,6 +354,8 @@ GROUP_RE = re.compile(r"#(\d+)")
 REST_RE = re.compile(r"^(остальн\w*|rest)\s+(красн\w*|red|r|к)\b", re.IGNORECASE)
 FLAG_RE = re.compile("[\U0001F1E6-\U0001F1FF\uFE0F\u200d]+")
 JSON_DEC = json.JSONDecoder()
+# Красивые кавычки -> прямые (замена 1:1 по длине строки, индексы не едут):
+SMART_QUOTES = {0xAB: '"', 0xBB: '"', 0x201C: '"', 0x201D: '"', 0x2018: "'", 0x2019: "'"}
 
 
 def marker_of(line):
@@ -382,9 +386,16 @@ def extract_json_servers(text):
         try:
             obj, end = JSON_DEC.raw_decode(text, j)
         except ValueError:
-            rest.append(text[i:j + 1])
-            i = j + 1
-            continue
+            # вторая попытка: телефоны и клавиатуры подставляют «ёлочки» и другие
+            # красивые кавычки вместо прямых — нормализуем и разбираем снова
+            # (замена 1:1 по длине, поэтому индексы остаются верными)
+            try:
+                norm = text.translate(SMART_QUOTES)
+                obj, end = JSON_DEC.raw_decode(norm, j)
+            except ValueError:
+                rest.append(text[i:j + 1])
+                i = j + 1
+                continue
         lines_b = [l for l in text[i:j].splitlines() if l.strip()]
         if lines_b:
             mk = marker_of(lines_b[-1])
@@ -762,9 +773,23 @@ def process(token=None):
             return
         updates = [one] if isinstance(one, dict) else []
     else:
+        # Режим опроса. Если на боте до сих пор висит webhook от Worker, Telegram
+        # отвечает 409 и сообщения не забрать: снимаем webhook и пробуем ещё раз.
+        params = {"offset": state.get("offset", 0), "timeout": 0,
+                  "allowed_updates": ["message"]}
         try:
-            updates = api(token, "getUpdates", {"offset": state.get("offset", 0), "timeout": 0,
-                                                "allowed_updates": ["message"]})
+            try:
+                updates = api(token, "getUpdates", params)
+            except Exception as e:
+                if "409" not in str(e) and "webhook" not in str(e).lower():
+                    raise
+                try:
+                    api(token, "deleteWebhook", {})
+                    print("lte_bot: снял молчащий webhook, забираю сообщения повторно.")
+                    updates = api(token, "getUpdates", params)
+                except Exception as e2:
+                    print("lte_bot: не удалось забрать сообщения после снятия webhook (%s)" % e2)
+                    return
         except Exception as e:
             print("lte_bot: не удалось получить сообщения (%s)" % e)
             return
