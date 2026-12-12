@@ -154,7 +154,7 @@ jobs:
             python3 scripts/lte_bot.py send || true
             echo "=== Цикл $i: ИИ-анализ блокировок (Groq) ==="
             python3 scripts/ai_patterns.py || true
-            git add output/ai_patterns.json 2>/dev/null || true
+            git add output/ai_patterns.json output/ai_memory.md 2>/dev/null || true
             if ! git diff --cached --quiet; then
               git commit -m "ai-patterns: отчёт о закономерностях блокировок"
               git pull --rebase || true
