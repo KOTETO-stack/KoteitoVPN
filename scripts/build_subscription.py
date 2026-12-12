@@ -169,6 +169,9 @@ BLOCKED_SNI_HOSTS = {
 MAX_PER_PORT = 15                     # максимум серверов с ОДНИМ портом в одной подписке (0 = без лимита)
 
 CDN_MOBILE_BONUS_MS = 40              # бонус CDN-серверам (Cloudflare и т.п.) в мобильной добавке
+CDN_MAIN_BONUS_MS = 30                # бонус CDN-серверам в ОСНОВНОЙ подписке: РКН не может
+                                      # заблокировать весь Cloudflare, поэтому такие серверы
+                                      # живут в России дольше «голых» VPS-IP
 CDN_ASNS = {"AS13335"}                # Cloudflare
 CDN_NAME_WORDS = ("cloudflare", "google", "amazon", "fastly", "akamai", "gcore")
 CDN_HOST_SUFFIXES = (".workers.dev", ".pages.dev", ".vercel.app", ".deno.dev", ".onrender.com")
@@ -576,6 +579,8 @@ def make_sort_key(reports, now, probe, sig=None):
             bonus += TRANSPORT_BONUS_MS
         if c.get("proto") in CELLULAR_PROTOCOLS:
             bonus += cellular_bonus
+        if is_cdn_server(c):
+            bonus += CDN_MAIN_BONUS_MS
 
         mi = mask_info(c)
         mask_bonus = mi["score"] * MASK_POINT_MS

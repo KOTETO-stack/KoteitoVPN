@@ -49,6 +49,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
+          python scripts/check_sources.py
           python scripts/collect_telegram.py
           python scripts/collect_sources.py
           python scripts/discover_sources.py
@@ -71,6 +72,7 @@ jobs:
           git add output/raw_servers.txt
           git add output/telegram_configs.txt 2>/dev/null || true
           git add output/discover_report.txt 2>/dev/null || true
+          git add output/source_health.json output/source_health.txt 2>/dev/null || true
           git diff --cached --quiet && echo "Нет изменений" || git commit -m "auto: обновление raw_servers.txt"
           git fetch origin main
           git merge -X ours --no-edit origin/main
