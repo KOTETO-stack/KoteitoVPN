@@ -32,7 +32,11 @@ RAW_FILE = os.path.join(OUT_DIR, "raw_servers.txt")
 PATTERNS_FILE = os.path.join(OUT_DIR, "ai_patterns.json")
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = "llama-3.3-70b-versatile"
+# llama-3.3-70b-versatile деприирован Groq для Free/Developer-тарифа (shutdown 16.08.2026),
+# поэтому основная модель — openai/gpt-oss-120b (рекомендация самого Groq, JSON mode, reasoning).
+GROQ_MODEL = "openai/gpt-oss-120b"
+# Запасные модели: пробуются по порядку, если основная недоступна (404/410/деприкация).
+GROQ_FALLBACKS = ("openai/gpt-oss-20b", "qwen/qwen3.6-27b")
 
 KEEP_HOURS = 72            # свежесть проб из ru_probe.json (как в самом ru_probe)
 MIN_CHECKED_ASN = 8        # минимум проверенных серверов в сети, чтобы судить о сети
@@ -43,7 +47,7 @@ MIN_BLOCKED_PORT = 5
 PORT_BAD_SHARE = 0.5
 MIN_CHECKED_PROTO = 10
 PROTO_BAD_SHARE = 0.5
-AI_REFRESH_HOURS = 6       # чаще этого не спрашиваем Groq без изменения данных
+AI_REFRESH_HOURS = 2       # чаще этого не спрашиваем Groq без изменения данных
 MAX_TOKENS = 900
 
 PROTO_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]+)://")
@@ -174,7 +178,8 @@ def stats_fingerprint(stats):
 
 
 def groq_review(stats):
-    """Спрашивает Groq. Возвращает (summary, advice, confidence) или бросает исключение."""
+    """Спрашивает Groq. Возвращает (summary, advice, confidence, model) или бросает исключение.
+    Перебирает модели: GROQ_MODEL, затем GROQ_FALLBACKS (если модель деприирована/недоступна)."""
     key = os.environ.get("GROQ_API_KEY", "").strip()
     if not key:
         raise RuntimeError("нет GROQ_API_KEY")
@@ -195,30 +200,38 @@ def groq_review(stats):
         "confidence=high только если выборка большая (blocked_total >= 20) и картина "
         "однозначная. Не выдумывай ASN и факты, которых нет в данных."
     )
-    body = json.dumps({
-        "model": GROQ_MODEL,
-        "temperature": 0.2,
-        "max_tokens": MAX_TOKENS,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
-        ],
-    }).encode("utf-8")
-    req = urllib.request.Request(GROQ_URL, data=body, headers={
-        "Content-Type": "application/json",
-        "Authorization": "Bearer %s" % key,
-    })
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        answer = json.loads(resp.read().decode("utf-8", "replace"))
-    text = answer["choices"][0]["message"]["content"]
-    parsed = json.loads(text)
-    confidence = str(parsed.get("confidence", "")).lower()
-    if confidence not in ("low", "medium", "high"):
-        confidence = "low"
-    return (str(parsed.get("summary", ""))[:1000],
-            str(parsed.get("advice", ""))[:600],
-            confidence)
+    last_err = None
+    for model in (GROQ_MODEL,) + GROQ_FALLBACKS:
+        body = json.dumps({
+            "model": model,
+            "temperature": 0.2,
+            "max_tokens": MAX_TOKENS,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            ],
+        }).encode("utf-8")
+        req = urllib.request.Request(GROQ_URL, data=body, headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer %s" % key,
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                answer = json.loads(resp.read().decode("utf-8", "replace"))
+            text = answer["choices"][0]["message"]["content"]
+            parsed = json.loads(text)
+            confidence = str(parsed.get("confidence", "")).lower()
+            if confidence not in ("low", "medium", "high"):
+                confidence = "low"
+            return (str(parsed.get("summary", ""))[:1000],
+                    str(parsed.get("advice", ""))[:600],
+                    confidence,
+                    model)
+        except Exception as e:
+            last_err = e
+            print("ИИ-аналитика: модель %s недоступна (%s) — пробую следующую" % (model, e))
+    raise last_err if last_err else RuntimeError("ни одна модель Groq не ответила")
 
 
 def telegram(text):
@@ -277,9 +290,9 @@ def main():
 
     if need_ai:
         try:
-            summary, advice, confidence = groq_review(stats)
+            summary, advice, confidence, used_model = groq_review(stats)
             doc.update({"summary": summary, "advice": advice,
-                        "confidence": confidence, "model": GROQ_MODEL,
+                        "confidence": confidence, "model": used_model,
                         "ai_updated": int(time.time())})
             print("ИИ-аналитика: Groq ответил (confidence=%s)" % confidence)
             if summary:
