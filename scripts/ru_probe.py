@@ -10,6 +10,7 @@
 import base64
 import json
 import os
+import random
 import time
 import urllib.error
 import urllib.parse
@@ -21,11 +22,12 @@ PROBE_FILE = os.path.join(OUT, "ru_probe.json")
 API = "https://check-host.net"
 HEADERS = {"Accept": "application/json", "User-Agent": "KoteitoVPN-probe/1.0"}
 
-BATCH = int(os.environ.get("PROBE_BATCH", "40"))   # серверов за один запуск
-MAX_NODES = 3                                       # российских узлов на проверку
+BATCH = int(os.environ.get("PROBE_BATCH", "60"))    # серверов за один запуск
+MAX_NODES = int(os.environ.get("PROBE_NODES", "5")) # российских узлов на проверку
 POLL_SECONDS = 30                                   # ждём результат одной проверки
 REFRESH_HOURS = 24                                  # после этого проверка считается устаревшей
 KEEP_HOURS = 72                                     # старше этого записи удаляются
+RATE_LIMIT_PAUSES = (30, 60, 90)                    # паузы при 429: 3 повторные попытки
 
 
 class RateLimited(Exception):
@@ -193,24 +195,29 @@ def main():
     for k in batch:
         host, port = k.rsplit(":", 1)
         res = None
-        try:
+        # Адаптивный backoff: при 429 растущая пауза 30/60/90 с и повтор,
+        # вместо мгновенной сдачи после двух попыток.
+        for pause in (0,) + RATE_LIMIT_PAUSES:
+            if pause:
+                print("429, пауза %d с, пробую снова" % pause)
+                time.sleep(pause)
             try:
                 res = probe(host, port, nodes)
+                break
             except RateLimited:
-                print("429, пауза 30 с")
-                time.sleep(30)
-                res = probe(host, port, nodes)
-        except RateLimited:
-            print("Снова 429, останавливаемся, прогресс сохраняем")
+                continue
+            except Exception as e:
+                print("Ошибка %s: %s" % (k, e))
+                break
+        else:
+            print("Стабильный 429 от check-host, сохраняю прогресс и останавливаюсь")
             break
-        except Exception as e:
-            print("Ошибка %s: %s" % (k, e))
-            continue
         if res is None:
             continue
         data[k] = {"ok": res[0], "total": res[1], "t": int(time.time())}
         checked.append(k)
-        time.sleep(2)
+        # Лёгкий jitter, чтобы пробы не шли метрономом (меньше похоже на робота).
+        time.sleep(2 + random.uniform(0, 1.5))
 
     save_data(data)
     bad = [k for k in checked if data[k]["ok"] == 0]

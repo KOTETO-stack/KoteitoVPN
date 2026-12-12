@@ -12,6 +12,11 @@ name: Heartbeat
 # друга → pending-запуски в группе koteito-vpn-write взаимно отменялись (GitHub держит
 # только новейший pending). Теперь: явный опрос статуса (wait_done) и ожидание
 # освобождения конвейера ПЕРЕД dispatch (wait_free).
+#
+# Версия 3: в каждый цикл добавлен dispatch ru_probe.yml (пробы из России). Раньше он
+# ходил по cron "25 */3" который троттлится до раза в 12-14 ч, т.е. ~40-80 проб в день
+# на пул почти в тысячу серверов. Теперь пробы ежечасные (по 60 серверов), идут
+# параллельно сборке (своя concurrency-группа ru-probe), без сообщений в Telegram.
 
 on:
   workflow_dispatch: {}
@@ -107,6 +112,9 @@ jobs:
           }
           for i in 1 2 3 4; do
             echo "=== Цикл $i: сборка подписок ==="
+            # Пробы из России — параллельно с конвейером (своя группа ru-probe).
+            # report=false: без почасовых сообщений в Telegram, только тихая проверка.
+            gh workflow run ru_probe.yml --repo "$GITHUB_REPOSITORY" --ref main -f report=false || true
             wait_free
             t=$(date -u +%s)
             gh workflow run collect_and_test.yml --repo "$GITHUB_REPOSITORY" --ref main || true

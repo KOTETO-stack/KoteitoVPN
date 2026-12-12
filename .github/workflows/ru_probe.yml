@@ -3,7 +3,12 @@ name: RU Probe
 on:
   schedule:
     - cron: "25 */3 * * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      report:
+        description: "Прислать сводку в Telegram (false = тихая проверка)"
+        required: false
+        default: "true"
   workflow_call: {}
 
 permissions:
@@ -16,7 +21,8 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # BATCH=60 с ожиданием ответов занимает ~35 минут, старые 20 не хватало.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -26,7 +32,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          ALWAYS_REPORT: ${{ github.event_name == 'workflow_dispatch' }}
+          ALWAYS_REPORT: ${{ github.event_name == 'workflow_dispatch' && inputs.report == 'true' }}
         run: python scripts/ru_probe.py
       - name: Commit results
         run: |
