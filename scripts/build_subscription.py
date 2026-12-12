@@ -224,6 +224,25 @@ def server_name(c):
     return clean_name(c.get("display_name") or c.get("remark") or "VPN")
 
 
+_FALLBACK_NAME = "VPN"
+
+
+def name_country(c):
+    """ISO-код страны из флага в начале названия (\U0001f1fa\U0001f1f8 -> US) или None.
+    Владелец считает страну по флагу в названии, а не по geo-данным: названия приходят
+    из источников и часто честнее geo-базы."""
+    name = c.get("display_name") or c.get("remark") or ""
+    codes = [ord(ch) for ch in name[:2]]
+    if len(codes) == 2 and all(0x1F1E6 <= x <= 0x1F1FF for x in codes):
+        return "".join(chr(x - 0x1F1E6 + ord("A")) for x in codes)
+    return None
+
+
+def effective_country(c):
+    """Страна для лимита MAX_PER_COUNTRY: сначала флаг из названия, потом geo-данные."""
+    return name_country(c) or c.get("country_code", "??")
+
+
 def load_reports():
     if not os.path.exists(REPORTS_FILE):
         return {}
@@ -733,36 +752,46 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
     tspu_capped = 0
     leftovers = []
     turn = 0
+    names = [set() for _ in range(n)]
     for c in pool:
-        cc = c.get("country_code", "??")
+        cc = effective_country(c)
         cport = port_of(c)
         is_pin = c["raw"] in pin_set
         is_tspu = (not is_pin) and MAX_TSPU_PER_SUB > 0 and in_tspu(c)
+        cname = server_name(c)
         placed = False
         tspu_blocked = False
         port_blocked = False
-        for step in range(n):
-            g = (turn + step) % n
-            if len(groups[g]) >= main_limit:
-                continue
-            if not is_pin and counts[g].get(cc, 0) >= MAX_PER_COUNTRY:
-                continue
-            if is_tspu and tspu_counts[g] >= MAX_TSPU_PER_SUB:
-                tspu_blocked = True
-                continue
-            if (not is_pin) and MAX_PER_PORT > 0 and cport is not None \
-                    and port_counts[g].get(cport, 0) >= MAX_PER_PORT:
-                port_blocked = True
-                continue
-            groups[g].append(c)
-            counts[g][cc] = counts[g].get(cc, 0) + 1
-            if cport is not None:
-                port_counts[g][cport] = port_counts[g].get(cport, 0) + 1
-            if is_tspu:
-                tspu_counts[g] += 1
-            turn = (g + 1) % n
-            placed = True
-            break
+        # Два прохода: сначала стараемся не повторять названия внутри одной подписки,
+        # повтор названия разрешаем только если иначе сервер совсем некуда положить.
+        for unique_name in ((True, False) if not is_pin else (False,)):
+            for step in range(n):
+                g = (turn + step) % n
+                if len(groups[g]) >= main_limit:
+                    continue
+                if not is_pin and counts[g].get(cc, 0) >= MAX_PER_COUNTRY:
+                    continue
+                if is_tspu and tspu_counts[g] >= MAX_TSPU_PER_SUB:
+                    tspu_blocked = True
+                    continue
+                if (not is_pin) and MAX_PER_PORT > 0 and cport is not None \
+                        and port_counts[g].get(cport, 0) >= MAX_PER_PORT:
+                    port_blocked = True
+                    continue
+                if unique_name and cname in names[g]:
+                    continue
+                groups[g].append(c)
+                counts[g][cc] = counts[g].get(cc, 0) + 1
+                if cport is not None:
+                    port_counts[g][cport] = port_counts[g].get(cport, 0) + 1
+                if is_tspu:
+                    tspu_counts[g] += 1
+                names[g].add(cname)
+                turn = (g + 1) % n
+                placed = True
+                break
+            if placed:
+                break
         if not placed:
             if tspu_blocked:
                 tspu_capped += 1       # сверх лимита ТСПУ: не берём и в запасные
@@ -782,6 +811,7 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
                         port_counts[g][cport] = port_counts[g].get(cport, 0) + 1
                     if is_tspu:
                         tspu_counts[g] += 1
+                    names[g].add(cname)
                     turn = (g + 1) % n
                     break
             else:
@@ -804,46 +834,94 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
 def make_disjoint(groups, leftovers):
     """Гарантирует, что подписки не пересекаются: сервер остаётся только в первой
     подписке, куда попал (повторы закреплённых/экспериментальных серверов
-    убираются из остальных), а освободившиеся места добираются из запасных."""
+    убираются из остальных), а освободившиеся места добираются из запасных.
+    Разводим и по адресам, и по названиям: одинаковые имена в двух подписках
+    владелец видит как «одинаковые сервера»."""
     if len(groups) < 2:
         return 0
     seen = set()
+    seen_names = set()
     removed = 0
+    # Размер каждой подписки запоминаем ДО удаления повторов: убрали дубли —
+    # добираем из запасных до прежнего размера, а не до укороченного.
+    pre_lens = [len(g) for g in groups]
     for g in groups:
         keep = []
         for c in g:
             base = c["raw"].split("#", 1)[0]
-            if not base:
-                keep.append(c)
-                continue
-            if base in seen:
+            nm = server_name(c)
+            dup = bool(base) and base in seen
+            if not dup and nm != _FALLBACK_NAME and nm in seen_names:
+                dup = True
+            if dup:
                 removed += 1
                 continue
-            seen.add(base)
+            if base:
+                seen.add(base)
+            seen_names.add(nm)
             keep.append(c)
         g[:] = keep
     added = 0
-    for g in groups:
-        target = min(-(-len(g) // 10) * 10, MAX_SERVERS)
+    for gi, g in enumerate(groups):
+        target = min(-(-pre_lens[gi] // 10) * 10, MAX_SERVERS)
         while len(g) < target and leftovers:
-            c = leftovers.pop(0)
+            cc_now = {}
+            for c in g:
+                k = effective_country(c)
+                cc_now[k] = cc_now.get(k, 0) + 1
+            names_now = {server_name(c) for c in g}
+            pick = None
+            for idx, c in enumerate(leftovers):
+                base = c["raw"].split("#", 1)[0]
+                if not base or base in seen:
+                    continue
+                nm = server_name(c)
+                if nm in seen_names or nm in names_now:
+                    continue
+                if cc_now.get(effective_country(c), 0) >= MAX_PER_COUNTRY:
+                    continue
+                pick = idx
+                break
+            if pick is None:
+                # запасных со свежим названием нет — берём хотя бы с новым адресом
+                pick = next((i for i, c in enumerate(leftovers)
+                             if c["raw"].split("#", 1)[0]
+                             and c["raw"].split("#", 1)[0] not in seen), None)
+            if pick is None:
+                break
+            c = leftovers.pop(pick)
             base = c["raw"].split("#", 1)[0]
-            if not base or base in seen:
-                continue
             seen.add(base)
+            seen_names.add(server_name(c))
             g.append(c)
             added += 1
     if removed:
-        print(f"Подписки разведены без повторов: убрано пересечений {removed}, "
+        print(f"Подписки разведены без повторов (адреса и названия): убрано пересечений {removed}, "
               f"добрано из запасных {added}.")
     return removed
 
 
 def pad_to_ten(group, leftovers):
-    """Добивает подписку запасными до круглого десятка. Каждый запасной один раз."""
+    """Добивает подписку запасными до круглого десятка. Каждый запасной один раз.
+    Сначала ищем запасного с новым названием и не переполненной страной."""
     target = -(-len(group) // 10) * 10
     while len(group) < target and leftovers:
-        group.append(leftovers.pop(0))
+        cc_now = {}
+        for c in group:
+            k = effective_country(c)
+            cc_now[k] = cc_now.get(k, 0) + 1
+        names_now = {server_name(c) for c in group}
+        pick = None
+        for idx, c in enumerate(leftovers):
+            if server_name(c) in names_now:
+                continue
+            if cc_now.get(effective_country(c), 0) >= MAX_PER_COUNTRY:
+                continue
+            pick = idx
+            break
+        if pick is None:
+            pick = 0
+        group.append(leftovers.pop(pick))
     return group
 
 
@@ -1027,8 +1105,16 @@ def render_subscription(configs, reports, now, probe, out_sub, out_readable, lab
             return False
 
     final_lines = []
+    name_seen = {}
     for c in configs:
         display_name = server_name(c)
+        # Одинаковые названия различаем номером: «США Нью-Йорк ·2» — иначе в Karing
+        # куча одинаковых строк и владелец не поймёт, какой сервер работает.
+        if display_name != _FALLBACK_NAME and display_name in name_seen:
+            name_seen[display_name] += 1
+            display_name = f"{display_name} ·{name_seen[display_name]}"
+        else:
+            name_seen[display_name] = 1
         if report_confirmed(c, reports, now):
             display_name = f"{display_name} \u2705"
         final_lines.append(rename_uri(c["raw"], display_name))
@@ -1213,10 +1299,42 @@ def main():
             seen.add(c["raw"])
             ai_uniq.append(c)
         ai_uniq = ai_uniq[:AI_MAX_SERVERS]
-        for i, c in enumerate(ai_uniq):
-            groups[i % len(groups)].append(c)
-        print(f"Серверы для ИИ добавлены в конец основных подписок: {len(ai_uniq)} "
-              f"(примерно по {len(ai_uniq) // max(1, len(groups))}+ на подписку).")
+        # Хвост ИИ уважает лимиты «как раньше»: не больше MAX_SERVERS в подписке,
+        # не больше MAX_PER_COUNTRY на страну (по флагу из названия), без повторов
+        # названий и адресов. Куда не влез — только в отдельный ИИ-файл.
+        used_names = {server_name(c) for g in groups for c in g}
+        used_bases = {c["raw"].split("#", 1)[0] for g in groups for c in g}
+        ccnt = [{} for _ in groups]
+        for gi, g in enumerate(groups):
+            for c in g:
+                k = effective_country(c)
+                ccnt[gi][k] = ccnt[gi].get(k, 0) + 1
+        turn_ai = 0
+        ai_placed = 0
+        for c in ai_uniq:
+            base = c["raw"].split("#", 1)[0]
+            nm = server_name(c)
+            if nm != _FALLBACK_NAME and nm in used_names:
+                continue
+            if base and base in used_bases:
+                continue
+            cc = effective_country(c)
+            for step in range(len(groups)):
+                g = (turn_ai + step) % len(groups)
+                if len(groups[g]) >= MAX_SERVERS:
+                    continue
+                if ccnt[g].get(cc, 0) >= MAX_PER_COUNTRY:
+                    continue
+                groups[g].append(c)
+                ccnt[g][cc] = ccnt[g].get(cc, 0) + 1
+                used_names.add(nm)
+                if base:
+                    used_bases.add(base)
+                ai_placed += 1
+                turn_ai = (g + 1) % len(groups)
+                break
+        print(f"Серверы для ИИ добавлены в конец основных подписок: {ai_placed} из {len(ai_uniq)} "
+              f"(лимиты подписки соблюдены; остальные — только в ИИ-файле).")
 
     written = []
     for i, group in enumerate(groups):
