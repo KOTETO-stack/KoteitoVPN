@@ -43,6 +43,11 @@ GROQ_MODEL = "openai/gpt-oss-120b"
 # Запасные модели: пробуются по порядку, если основная недоступна (404/410/деприкация).
 GROQ_FALLBACKS = ("openai/gpt-oss-20b", "qwen/qwen3.6-27b")
 
+# ПЛАН Б: GitHub Models (MODELS_TOKEN) — OpenAI-совместимый endpoint. Если Groq недоступен
+# (нет ключа / уронили модель / лимит), пробуем GitHub Models по тем же правилам.
+GHM_URL = "https://models.github.ai/inference/chat/completions"
+GHM_MODELS = ("openai/gpt-4o-mini", "meta/Llama-3.3-70B-Instruct")
+
 KEEP_HOURS = 72            # свежесть проб из ru_probe.json (как в самом ru_probe)
 MIN_CHECKED_ASN = 8        # минимум проверенных серверов в сети, чтобы судить о сети
 MIN_BLOCKED_ASN = 5        # минимум заблокированных, чтобы назвать сеть «плохой»
@@ -345,9 +350,10 @@ def events_digest(since_ts):
 def groq_review(stats, memory, trend, digest):
     """Спрашивает Groq. Возвращает (summary, advice, confidence, model) или бросает исключение.
     Перебирает модели: GROQ_MODEL, затем GROQ_FALLBACKS (если модель деприирована/недоступна)."""
-    key = os.environ.get("GROQ_API_KEY", "").strip()
-    if not key:
-        raise RuntimeError("нет GROQ_API_KEY")
+    gkey = os.environ.get("GROQ_API_KEY", "").strip()
+    mkey = os.environ.get("MODELS_TOKEN", "").strip()
+    if not gkey and not mkey:
+        raise RuntimeError("нет ни GROQ_API_KEY, ни MODELS_TOKEN")
     payload = {
         "checked_total": stats["checked"],
         "blocked_total": stats["blocked"],
@@ -383,7 +389,13 @@ def groq_review(stats, memory, trend, digest):
               "Поле trend показывает динамику с прошлого анализа."
         )
     last_err = None
-    for model in (GROQ_MODEL,) + GROQ_FALLBACKS:
+    # Список кандидатов: сначала Groq (если есть ключ), затем GitHub Models (если есть MODELS_TOKEN).
+    candidates = []
+    if gkey:
+        candidates += [(GROQ_URL, gkey, m) for m in (GROQ_MODEL,) + GROQ_FALLBACKS]
+    if mkey:
+        candidates += [(GHM_URL, mkey, m) for m in GHM_MODELS]
+    for url, key, model in candidates:
         body = json.dumps({
             "model": model,
             "temperature": 0.2,
@@ -394,7 +406,7 @@ def groq_review(stats, memory, trend, digest):
                 {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
             ],
         }).encode("utf-8")
-        req = urllib.request.Request(GROQ_URL, data=body, headers={
+        req = urllib.request.Request(url, data=body, headers={
             "Content-Type": "application/json",
             "Authorization": "Bearer %s" % key,
         })
@@ -500,8 +512,8 @@ def main():
                 telegram("🤖 ИИ-аналитика блокировок (уверенность: %s):\n%s\n\n💡 %s"
                          % (confidence, summary, advice))
         except RuntimeError:
-            print("ИИ-аналитика: GROQ_API_KEY не задан — сохраняю только статистику. "
-                  "Добавьте секрет в Settings -> Secrets and variables -> Actions.")
+            print("ИИ-аналитика: нет ни GROQ_API_KEY, ни MODELS_TOKEN — сохраняю только статистику. "
+                  "Добавьте секрет в Settings -> Secrets and variables -> Actions (вкладка Secrets).")
         except Exception as e:
             print("ИИ-аналитика: Groq недоступен (%s) — сохраняю только статистику" % e)
     else:
