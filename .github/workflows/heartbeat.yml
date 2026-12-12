@@ -136,7 +136,7 @@ jobs:
               git fetch origin main
               git reset --hard origin/main
               python3 scripts/lte_bot.py process || true
-              for f in lte_results.txt data/lte_bot_state.json data/lte_results_archive.txt; do
+              for f in lte_results.txt data/lte_bot_state.json data/lte_results_archive.txt output/server_reports.json; do
                 [ -e "$f" ] && git add "$f"
               done
               if git diff --cached --quiet; then

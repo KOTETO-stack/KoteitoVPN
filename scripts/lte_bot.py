@@ -67,6 +67,9 @@ ARCHIVE = os.path.join(ROOT, "data", "lte_results_archive.txt")
 STATE_FILE = os.path.join(ROOT, "data", "lte_bot_state.json")
 OUTBOX = os.path.join(ROOT, ".cache", "lte_bot_outbox.json")
 OUT_DIR = os.path.join(ROOT, "output")
+REPORTS_FILE = os.path.join(OUT_DIR, "server_reports.json")  # общая база подтверждений (тот же формат, что у основного бота)
+DASHES = "-\u2013\u2014\u2212"          # виды дефисов для «-название = не работает»
+WORKS_RE = re.compile(r"работает", re.IGNORECASE)
 
 KEEP_PER_SERVER = 3          # сколько последних замеров хранить у каждого сервера
 MAX_AGE_DAYS = 30            # записи старше удаляются (если в метке есть читаемая дата)
@@ -344,6 +347,95 @@ def find_servers(query, servers, group=None):
                     out.append(s)
             return out
     return []
+
+
+# =====================================================================
+#                подтверждения серверов (тот же формат, что у основного бота)
+# =====================================================================
+NEG_WORKS_RE = re.compile(r"не\s+работает", re.IGNORECASE)
+TRAILING_MARK_RE = re.compile(r"(?:^|\s)[=:：]\s*$")
+
+
+def parse_confirmation(text):
+    """Пытается разобрать сообщение как подтверждение сервера.
+    Возвращает (neg, name_text, confident) или None, если это не подтверждение:
+      neg       — True, если «не работает» (минус перед названием или слова «не работает»);
+      name_text — текст названия для поиска;
+      confident — True, если формат явный (минус или слово «работает»);
+                  False — просто название целиком (тогда принимаем только точное совпадение)."""
+    t = (text or "").strip()
+    if not t or t.startswith("/") or "://" in t:
+        return None
+    if t.count("\n") or t.count("{") or t.count("\"server\""):
+        return None  # многострочные сообщения и JSON — это замеры, не подтверждения
+    neg = False
+    confident = False
+    if t[0] in DASHES:
+        neg = True
+        confident = True
+        t = t[1:].strip()
+    if not t:
+        return None
+    if NEG_WORKS_RE.search(t):
+        neg = True
+        confident = True
+        t = NEG_WORKS_RE.sub(" ", t)
+    elif WORKS_RE.search(t):
+        neg = False
+        confident = True
+        t = WORKS_RE.sub(" ", t)
+    t = t.strip(" =-–—−:;!.?").strip()
+    if not t or len(t) > 120:
+        return None
+    return (neg, t, confident)
+
+
+def try_report(text, servers):
+    """Если сообщение — подтверждение сервера, пишет его в output/server_reports.json
+    (тот же формат, что у основного бота: {ok_count, last_ok, last_fail})
+    и возвращает текст ответа. Иначе None — сообщение пойдёт в замеры."""
+    parsed = parse_confirmation(text)
+    if not parsed:
+        return None
+    neg, name_text, confident = parsed
+    q = norm_name(name_text)
+    if confident:
+        hits = find_servers(name_text, servers)
+    else:
+        # неявный формат (просто название) — только точное совпадение,
+        # чтобы не путать с замерами («з Германия Оффенбах 86» и т.п.)
+        hits = [s for s in servers if s["norm"] == q]
+    if not hits:
+        if confident:
+            return ("🤔 Не нашёл сервера «%s». Скопируй название из Karing целиком "
+                    "(вместе с флажком и эмодзи)." % name_text[:100])
+        return None
+    name = hits[0]["name"]
+    try:
+        with open(REPORTS_FILE, encoding="utf-8") as f:
+            reports = json.load(f)
+        if not isinstance(reports, dict):
+            reports = {}
+    except (OSError, ValueError):
+        reports = {}
+    now_iso = datetime.now(TZ).isoformat()
+    entry = reports.setdefault(name, {"ok_count": 0, "last_ok": None, "last_fail": None})
+    if neg:
+        entry["last_fail"] = now_iso
+        reply_text = "⚠️ Записал: не работает\n" + name
+    else:
+        entry["ok_count"] = int(entry.get("ok_count") or 0) + 1
+        entry["last_ok"] = now_iso
+        reply_text = "✅ Записал: работает\n" + name
+    try:
+        os.makedirs(os.path.dirname(REPORTS_FILE), exist_ok=True)
+        tmp = REPORTS_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(reports, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, REPORTS_FILE)
+    except OSError as e:
+        return "Не смог записать отметку (%s)." % e
+    return reply_text
 
 
 # =====================================================================
@@ -833,6 +925,16 @@ def process(token=None):
         if not text:
             outbox.append({"chat_id": chat, "text": "Пока понимаю только текст. Скриншоты не разбираю: "
                            "пришли строки вида «з Германия Оффенбах 86» или JSON сервера из Karing."})
+            continue
+        # подтверждения серверов («название», «-название», «название = работает») —
+        # пишутся в общую базу server_reports.json, дальше идут как замеры
+        try:
+            rep_reply = try_report(text, servers)
+        except Exception as e:
+            rep_reply = None
+            print("lte_bot: ошибка разбора подтверждения (%s)" % e)
+        if rep_reply:
+            outbox.append({"chat_id": chat, "text": rep_reply})
             continue
         when = datetime.fromtimestamp(int(msg.get("date", 0)) or datetime.now(TZ).timestamp(), TZ)
         # дата из сообщения может быть подделана клиентом: будущие даты ломают чистку по возрасту
