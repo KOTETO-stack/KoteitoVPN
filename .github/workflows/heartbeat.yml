@@ -50,7 +50,12 @@ jobs:
           if [ -n "$GROQ_API_KEY" ]; then
             echo "Секрет GROQ_API_KEY: ЗАДАН (ИИ-аналитика сможет работать)"
           else
-            echo "Секрет GROQ_API_KEY: НЕ ЗАДАН — ИИ будет молчать. Проверь Settings -> Secrets and variables -> Actions, вкладка Secrets, имя ровно GROQ_API_KEY (секрет репозитория, не Variables и не Environment)."
+            echo "Секрет GROQ_API_KEY: НЕ ЗАДАН — пробую запасной канал GitHub Models."
+          fi
+          if [ -n "$MODELS_TOKEN" ]; then
+            echo "Секрет MODELS_TOKEN: ЗАДАН (запасной канал ИИ — GitHub Models)"
+          else
+            echo "Секрет MODELS_TOKEN: НЕ ЗАДАН (запасной канал ИИ выключен)"
           fi
           if [ -n "$LTE_BOT_TOKEN" ]; then
             echo "Секрет LTE_BOT_TOKEN: ЗАДАН"
@@ -59,6 +64,7 @@ jobs:
           fi
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MODELS_TOKEN: ${{ secrets.MODELS_TOKEN }}
           LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
 
       - name: Поставить в очередь продолжение цепочки
@@ -82,6 +88,7 @@ jobs:
           LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
           LTE_BOT_ALLOWED: ${{ secrets.LTE_BOT_ALLOWED || secrets.TELEGRAM_CHAT_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          MODELS_TOKEN: ${{ secrets.MODELS_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
