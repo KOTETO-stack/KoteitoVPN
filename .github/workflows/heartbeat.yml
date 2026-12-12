@@ -62,6 +62,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
           LTE_BOT_ALLOWED: ${{ secrets.LTE_BOT_ALLOWED || secrets.TELEGRAM_CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           # Ждать появления dispatch-запуска workflow, созданного ПОСЛЕ момента $2 (unix).
           # Печатает id запуска (или пусто). БЕЗ gh run watch — он возвращался раньше времени.
@@ -149,6 +150,14 @@ jobs:
               sleep 5
             done
             python3 scripts/lte_bot.py send || true
+            echo "=== Цикл $i: ИИ-анализ блокировок (Groq) ==="
+            python3 scripts/ai_patterns.py || true
+            git add output/ai_patterns.json 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -m "ai-patterns: отчёт о закономерностях блокировок"
+              git pull --rebase || true
+              git push origin HEAD:main || true
+            fi
             echo "=== Цикл $i готов, сплю 20 минут ==="
             sleep 1200
           done
