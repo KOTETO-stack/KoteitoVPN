@@ -6,25 +6,35 @@
       "weight": -10
     },
     {
-      "field": "protocol",
-      "value": "vless",
-      "weight": 5
-    },
-    {
       "field": "security",
-      "value": "reality",
-      "weight": 3
+      "value": "none",
+      "weight": -5
     },
     {
       "field": "port",
       "value": "443",
-      "weight": 2
+      "weight": 10
     },
     {
       "field": "country",
-      "value": "🇷🇺",
-      "weight": -5
+      "value": "🇺🇸",
+      "weight": 5
+    },
+    {
+      "field": "protocol",
+      "value": "vless",
+      "weight": 8
+    },
+    {
+      "field": "security",
+      "value": "reality",
+      "weight": 6
+    },
+    {
+      "field": "port",
+      "value": "8443",
+      "weight": -3
     }
   ],
-  "comment": "Понижаем приоритет hysteria2 и серверов в России из-за проблем с подключением, повышаем приоритет vless и reality из-за их популярности"
+  "comment": "Понижаем приоритет hysteria2 и не защищенных соединений, повышаем приоритет серверов в США и тех, что используют протокол vless и порт 443"
 }
