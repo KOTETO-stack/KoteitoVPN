@@ -45,11 +45,30 @@ jobs:
         with:
           ref: main
 
+      - name: Проверка секретов (только факт, без значений)
+        run: |
+          if [ -n "$GROQ_API_KEY" ]; then
+            echo "Секрет GROQ_API_KEY: ЗАДАН (ИИ-аналитика сможет работать)"
+          else
+            echo "Секрет GROQ_API_KEY: НЕ ЗАДАН — ИИ будет молчать. Проверь Settings -> Secrets and variables -> Actions, вкладка Secrets, имя ровно GROQ_API_KEY (секрет репозитория, не Variables и не Environment)."
+          fi
+          if [ -n "$LTE_BOT_TOKEN" ]; then
+            echo "Секрет LTE_BOT_TOKEN: ЗАДАН"
+          else
+            echo "Секрет LTE_BOT_TOKEN: НЕ ЗАДАН — бот замеров будет молчать."
+          fi
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
+
       - name: Поставить в очередь продолжение цепочки
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          queued=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=heartbeat.yml --status=queued --json databaseId --jq 'length' 2>/dev/null || echo 0)
+          # ВАЖНО: GitHub теперь возвращает статус "pending" (а не только "queued") —
+          # раньше проверка видела 0 и ставила дубли, которые взаимно отменялись в группе.
+          queued=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow=heartbeat.yml --json status,databaseId \
+            --jq '[.[] | select(.status=="queued" or .status=="pending")] | length' 2>/dev/null || echo 0)
           if [ "$queued" = "0" ]; then
             gh workflow run heartbeat.yml --repo "$GITHUB_REPOSITORY" --ref main
             echo "Продолжение цепочки поставлено в очередь."
@@ -99,7 +118,7 @@ jobs:
           pipeline_busy () {
             total=0
             for wf in collect_and_test.yml build_subscription.yml; do
-              for st in in_progress queued; do
+              for st in in_progress queued pending; do
                 c=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow="$wf" --status="$st" --json databaseId --jq 'length' 2>/dev/null || echo 0)
                 total=$((total + c))
               done
