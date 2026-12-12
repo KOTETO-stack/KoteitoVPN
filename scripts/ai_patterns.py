@@ -48,6 +48,16 @@ GROQ_FALLBACKS = ("openai/gpt-oss-20b", "qwen/qwen3.6-27b")
 GHM_URL = "https://models.github.ai/inference/chat/completions"
 GHM_MODELS = ("openai/gpt-4o-mini", "meta/Llama-3.3-70B-Instruct")
 
+# ПЛАН В: Cloudflare Workers AI (CF_ACCOUNT_ID + CF_API_TOKEN) — OpenAI-совместимый endpoint.
+CF_URL_TMPL = "https://api.cloudflare.com/client/v4/accounts/%s/ai/v1/chat/completions"
+CF_MODELS = ("@cf/meta/llama-3.3-70b-instruct-fp8-fast",)
+
+# ПЛАН Г: универсальный канал — любой OpenAI-совместимый провайдер (APInex и т.п.):
+# секреты AI_BASE_URL (полный .../chat/completions), AI_API_KEY, AI_MODEL.
+AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
+AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
+AI_MODEL = os.environ.get("AI_MODEL", "").strip()
+
 KEEP_HOURS = 72            # свежесть проб из ru_probe.json (как в самом ru_probe)
 MIN_CHECKED_ASN = 8        # минимум проверенных серверов в сети, чтобы судить о сети
 MIN_BLOCKED_ASN = 5        # минимум заблокированных, чтобы назвать сеть «плохой»
@@ -352,8 +362,10 @@ def groq_review(stats, memory, trend, digest):
     Перебирает модели: GROQ_MODEL, затем GROQ_FALLBACKS (если модель деприирована/недоступна)."""
     gkey = os.environ.get("GROQ_API_KEY", "").strip()
     mkey = os.environ.get("MODELS_TOKEN", "").strip()
-    if not gkey and not mkey:
-        raise RuntimeError("нет ни GROQ_API_KEY, ни MODELS_TOKEN")
+    cf_acc = os.environ.get("CF_ACCOUNT_ID", "").strip()
+    cf_tok = os.environ.get("CF_API_TOKEN", "").strip()
+    if not (gkey or mkey or (cf_acc and cf_tok) or (AI_BASE_URL and AI_API_KEY and AI_MODEL)):
+        raise RuntimeError("нет ни одного ИИ-ключа (GROQ_API_KEY / MODELS_TOKEN / CF_API_TOKEN / AI_API_KEY)")
     payload = {
         "checked_total": stats["checked"],
         "blocked_total": stats["blocked"],
@@ -395,6 +407,10 @@ def groq_review(stats, memory, trend, digest):
         candidates += [(GROQ_URL, gkey, m) for m in (GROQ_MODEL,) + GROQ_FALLBACKS]
     if mkey:
         candidates += [(GHM_URL, mkey, m) for m in GHM_MODELS]
+    if cf_acc and cf_tok:
+        candidates += [(CF_URL_TMPL % cf_acc, cf_tok, m) for m in CF_MODELS]
+    if AI_BASE_URL and AI_API_KEY and AI_MODEL:
+        candidates += [(AI_BASE_URL, AI_API_KEY, AI_MODEL)]
     for url, key, model in candidates:
         body = json.dumps({
             "model": model,
@@ -512,8 +528,8 @@ def main():
                 telegram("🤖 ИИ-аналитика блокировок (уверенность: %s):\n%s\n\n💡 %s"
                          % (confidence, summary, advice))
         except RuntimeError:
-            print("ИИ-аналитика: нет ни GROQ_API_KEY, ни MODELS_TOKEN — сохраняю только статистику. "
-                  "Добавьте секрет в Settings -> Secrets and variables -> Actions (вкладка Secrets).")
+            print("ИИ-аналитика: нет ни одного ИИ-ключа (GROQ_API_KEY / MODELS_TOKEN / CF_API_TOKEN / AI_API_KEY) — "
+                  "сохраняю только статистику. Добавьте секрет в Settings -> Secrets and variables -> Actions (вкладка Secrets).")
         except Exception as e:
             print("ИИ-аналитика: Groq недоступен (%s) — сохраняю только статистику" % e)
     else:
