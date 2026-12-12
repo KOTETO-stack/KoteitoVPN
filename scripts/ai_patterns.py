@@ -221,6 +221,21 @@ def groq_review(stats):
             confidence)
 
 
+def telegram(text):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat:
+        return
+    body = json.dumps({"chat_id": chat, "text": text[:3500]}).encode()
+    req = urllib.request.Request(
+        "https://api.telegram.org/bot%s/sendMessage" % token,
+        data=body, headers={"Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(req, timeout=30).read()
+    except Exception as e:
+        print("Telegram: ошибка", e)
+
+
 def save_patterns(doc):
     os.makedirs(OUT_DIR, exist_ok=True)
     tmp = PATTERNS_FILE + ".tmp"
@@ -267,6 +282,9 @@ def main():
                         "confidence": confidence, "model": GROQ_MODEL,
                         "ai_updated": int(time.time())})
             print("ИИ-аналитика: Groq ответил (confidence=%s)" % confidence)
+            if summary:
+                telegram("🤖 ИИ-аналитика блокировок (уверенность: %s):\n%s\n\n💡 %s"
+                         % (confidence, summary, advice))
         except RuntimeError:
             print("ИИ-аналитика: GROQ_API_KEY не задан — сохраняю только статистику. "
                   "Добавьте секрет в Settings -> Secrets and variables -> Actions.")
