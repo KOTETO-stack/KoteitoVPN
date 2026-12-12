@@ -30,6 +30,7 @@ PROBE_FILE = os.path.join(OUT_DIR, "ru_probe.json")
 ASN_FILE = os.path.join(OUT_DIR, "asn_info.json")
 RAW_FILE = os.path.join(OUT_DIR, "raw_servers.txt")
 PATTERNS_FILE = os.path.join(OUT_DIR, "ai_patterns.json")
+MEMORY_FILE = os.path.join(OUT_DIR, "ai_memory.md")  # постоянная память ИИ: накопленные выводы
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 # llama-3.3-70b-versatile деприирован Groq для Free/Developer-тарифа (shutdown 16.08.2026),
@@ -49,6 +50,8 @@ MIN_CHECKED_PROTO = 10
 PROTO_BAD_SHARE = 0.5
 AI_REFRESH_HOURS = 2       # чаще этого не спрашиваем Groq без изменения данных
 MAX_TOKENS = 900
+MAX_MEMORY_CHARS = 12000   # сколько символов памяти даём ИИ в промпт (хвост, от старых к новым)
+MEMORY_FILE_LIMIT = 40000  # предел размера файла памяти (лишнее с начала отрезаем)
 
 PROTO_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]+)://")
 
@@ -177,7 +180,71 @@ def stats_fingerprint(stats):
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:16]
 
 
-def groq_review(stats):
+def load_memory_tail():
+    """Хвост файла памяти (накопленный опыт прошлых анализов) — отдаём ИИ в промпт."""
+    try:
+        with open(MEMORY_FILE, encoding="utf-8") as f:
+            return f.read()[-MAX_MEMORY_CHARS:]
+    except OSError:
+        return ""
+
+
+def append_memory(stats, used_model, summary, advice, confidence):
+    """Дописывает вывод ИИ в постоянную память output/ai_memory.md (с урезкой до лимита)."""
+    stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
+    def names(lst):
+        return ", ".join("%s(%d/%d)" % (x["key"], x["blocked"], x["checked"])
+                         for x in lst[:8]) or "-"
+    entry = (
+        "\n## %s — модель %s (уверенность: %s)\n"
+        "Проверено %d, заблокировано %d.\n"
+        "Плохие сети: %s\nПлохие порты: %s\nПлохие протоколы: %s\n"
+        "Вывод: %s\n"
+        "Совет: %s\n"
+    ) % (stamp, used_model, confidence, stats["checked"], stats["blocked"],
+         names(stats["bad_asns"]), names(stats["bad_ports"]), names(stats["bad_protos"]),
+         summary, advice)
+    old = ""
+    try:
+        with open(MEMORY_FILE, encoding="utf-8") as f:
+            old = f.read()
+    except OSError:
+        pass  # файла ещё нет — начинаем память с чистого листа
+    try:
+        blob = (old + entry)[-MEMORY_FILE_LIMIT:]
+        tmp = MEMORY_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(blob)
+        os.replace(tmp, MEMORY_FILE)
+    except OSError as e:
+        print("ИИ-аналитика: не смог дописать память (%s)" % e)
+
+
+def build_trend(doc, stats):
+    """Сравнивает статистику с прошлым запуском: динамика проверок/блокировок,
+    новые и «отболевшие» плохие сети. Нужна ИИ, чтобы видеть тренд, а не срез."""
+    try:
+        prev_checked = int(doc.get("checked", 0))
+        prev_blocked = int(doc.get("blocked", 0))
+        prev_asns = set(str(x.get("key", "")) for x in doc.get("bad_asns", []))
+    except (TypeError, ValueError):
+        prev_checked, prev_blocked, prev_asns = 0, 0, set()
+    cur_asns = set(x["key"] for x in stats["bad_asns"])
+    parts = ["проверено: %d (%+d), заблокировано: %d (%+d)"
+             % (stats["checked"], stats["checked"] - prev_checked,
+                stats["blocked"], stats["blocked"] - prev_blocked)]
+    new = cur_asns - prev_asns
+    gone = prev_asns - cur_asns
+    if new:
+        parts.append("новые плохие сети: " + ", ".join(sorted(new)))
+    if gone:
+        parts.append("прекратили блокироваться: " + ", ".join(sorted(gone)))
+    if not new and not gone:
+        parts.append("список плохих сетей не изменился")
+    return "; ".join(parts)
+
+
+def groq_review(stats, memory, trend):
     """Спрашивает Groq. Возвращает (summary, advice, confidence, model) или бросает исключение.
     Перебирает модели: GROQ_MODEL, затем GROQ_FALLBACKS (если модель деприирована/недоступна)."""
     key = os.environ.get("GROQ_API_KEY", "").strip()
@@ -189,6 +256,7 @@ def groq_review(stats):
         "bad_asns": stats["bad_asns"][:12],
         "bad_ports": stats["bad_ports"][:8],
         "bad_protos": stats["bad_protos"][:6],
+        "trend": trend,
     }
     system = (
         "Ты аналитик по интернет-цензуре в России. Тебе дают агрегированную статистику "
@@ -200,6 +268,14 @@ def groq_review(stats):
         "confidence=high только если выборка большая (blocked_total >= 20) и картина "
         "однозначная. Не выдумывай ASN и факты, которых нет в данных."
     )
+    if memory:
+        system += (
+            "\n\nТвои прошлые выводы (накопленный опыт, от старых к свежим):\n"
+            + memory
+            + "\nУчитывай его: если свежие данные подтверждают прошлые выводы — отметь "
+              "устойчивость закономерности; если противоречат — скажи, что изменилось. "
+              "Поле trend показывает динамику с прошлого анализа."
+        )
     last_err = None
     for model in (GROQ_MODEL,) + GROQ_FALLBACKS:
         body = json.dumps({
@@ -274,9 +350,13 @@ def main():
                or ai_age is None or ai_age > AI_REFRESH_HOURS * 3600
                or not doc.get("summary"))
 
+    memory = load_memory_tail()
+    trend = build_trend(doc, stats)
+
     doc = {
         "updated": int(time.time()),
         "fingerprint": fingerprint,
+        "trend": trend,
         "checked": stats["checked"],
         "blocked": stats["blocked"],
         "bad_asns": stats["bad_asns"],
@@ -290,11 +370,12 @@ def main():
 
     if need_ai:
         try:
-            summary, advice, confidence, used_model = groq_review(stats)
+            summary, advice, confidence, used_model = groq_review(stats, memory, trend)
             doc.update({"summary": summary, "advice": advice,
                         "confidence": confidence, "model": used_model,
                         "ai_updated": int(time.time())})
-            print("ИИ-аналитика: Groq ответил (confidence=%s)" % confidence)
+            append_memory(stats, used_model, summary, advice, confidence)
+            print("ИИ-аналитика: Groq ответил (модель %s, confidence=%s)" % (used_model, confidence))
             if summary:
                 telegram("🤖 ИИ-аналитика блокировок (уверенность: %s):\n%s\n\n💡 %s"
                          % (confidence, summary, advice))
