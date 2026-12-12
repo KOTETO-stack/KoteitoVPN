@@ -865,8 +865,10 @@ def process(token=None):
             return
         updates = [one] if isinstance(one, dict) else []
     else:
-        # Режим опроса. Если на боте до сих пор висит webhook от Worker, Telegram
-        # отвечает 409 и сообщения не забрать: снимаем webhook и пробуем ещё раз.
+        # Режим опроса. Если на боте до сих пор висит webhook, Telegram
+        # отвечает 409. Если это webhook НАШЕГО Worker (workers.dev) — он сам
+        # забирает сообщения мгновенно: не мешаем и не снимаем его.
+        # Снимаем только «молчащий» чужой/забытый webhook (воркер удалён).
         params = {"offset": state.get("offset", 0), "timeout": 0,
                   "allowed_updates": ["message"]}
         try:
@@ -875,6 +877,14 @@ def process(token=None):
             except Exception as e:
                 if "409" not in str(e) and "webhook" not in str(e).lower():
                     raise
+                try:
+                    info = api(token, "getWebhookInfo", {}) or {}
+                except Exception:
+                    info = {}
+                hook_url = info.get("url") or ""
+                if "workers.dev" in hook_url:
+                    print("lte_bot: активен webhook Worker (%s) — сообщения забирает он мгновенно, опрос не нужен." % hook_url)
+                    return
                 try:
                     api(token, "deleteWebhook", {})
                     print("lte_bot: снял молчащий webhook, забираю сообщения повторно.")
