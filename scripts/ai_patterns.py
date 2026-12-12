@@ -53,10 +53,11 @@ CF_URL_TMPL = "https://api.cloudflare.com/client/v4/accounts/%s/ai/v1/chat/compl
 CF_MODELS = ("@cf/meta/llama-3.3-70b-instruct-fp8-fast",)
 
 # ПЛАН Г: универсальный канал — любой OpenAI-совместимый провайдер (APInex и т.п.):
-# секреты AI_BASE_URL (полный .../chat/completions), AI_API_KEY, AI_MODEL.
+# секреты AI_BASE_URL (полный .../chat/completions), AI_API_KEY, AI_MODEL (можно список
+# через запятую — попробуются по порядку; пример APInex: free/claude-sonnet-4.6,free/deepseek-v4.1-flash).
 AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
-AI_MODEL = os.environ.get("AI_MODEL", "").strip()
+AI_MODELS = tuple(m.strip() for m in os.environ.get("AI_MODEL", "").split(",") if m.strip())
 
 KEEP_HOURS = 72            # свежесть проб из ru_probe.json (как в самом ru_probe)
 MIN_CHECKED_ASN = 8        # минимум проверенных серверов в сети, чтобы судить о сети
@@ -364,7 +365,7 @@ def groq_review(stats, memory, trend, digest):
     mkey = os.environ.get("MODELS_TOKEN", "").strip()
     cf_acc = os.environ.get("CF_ACCOUNT_ID", "").strip()
     cf_tok = os.environ.get("CF_API_TOKEN", "").strip()
-    if not (gkey or mkey or (cf_acc and cf_tok) or (AI_BASE_URL and AI_API_KEY and AI_MODEL)):
+    if not (gkey or mkey or (cf_acc and cf_tok) or (AI_BASE_URL and AI_API_KEY and AI_MODELS)):
         raise RuntimeError("нет ни одного ИИ-ключа (GROQ_API_KEY / MODELS_TOKEN / CF_API_TOKEN / AI_API_KEY)")
     payload = {
         "checked_total": stats["checked"],
@@ -409,8 +410,8 @@ def groq_review(stats, memory, trend, digest):
         candidates += [(GHM_URL, mkey, m) for m in GHM_MODELS]
     if cf_acc and cf_tok:
         candidates += [(CF_URL_TMPL % cf_acc, cf_tok, m) for m in CF_MODELS]
-    if AI_BASE_URL and AI_API_KEY and AI_MODEL:
-        candidates += [(AI_BASE_URL, AI_API_KEY, AI_MODEL)]
+    if AI_BASE_URL and AI_API_KEY and AI_MODELS:
+        candidates += [(AI_BASE_URL, AI_API_KEY, m) for m in AI_MODELS]
     for url, key, model in candidates:
         body = json.dumps({
             "model": model,
@@ -427,9 +428,28 @@ def groq_review(stats, memory, trend, digest):
             "Authorization": "Bearer %s" % key,
         })
         try:
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                answer = json.loads(resp.read().decode("utf-8", "replace"))
+            answer = None
+            try:
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    answer = json.loads(resp.read().decode("utf-8", "replace"))
+            except Exception as fe:
+                # Некоторые шлюзы (APInex и др.) не понимают response_format=json_object.
+                # Если ругань именно на него — повторяем тот же запрос без response_format.
+                if "response_format" in str(fe) or (hasattr(fe, "code") and getattr(fe, "code", 0) == 400):
+                    loose = json.loads(body.decode("utf-8"))
+                    loose.pop("response_format", None)
+                    req2 = urllib.request.Request(url, data=json.dumps(loose).encode("utf-8"), headers={
+                        "Content-Type": "application/json",
+                        "Authorization": "Bearer %s" % key,
+                    })
+                    with urllib.request.urlopen(req2, timeout=60) as resp:
+                        answer = json.loads(resp.read().decode("utf-8", "replace"))
+                else:
+                    raise
             text = answer["choices"][0]["message"]["content"]
+            # Модель может завернуть JSON в ```json ...``` — снимаем обёртку.
+            if text.startswith("```"):
+                text = text.strip("`").lstrip("json").strip()
             parsed = json.loads(text)
             confidence = str(parsed.get("confidence", "")).lower()
             if confidence not in ("low", "medium", "high"):
