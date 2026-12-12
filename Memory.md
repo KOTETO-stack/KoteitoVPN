@@ -123,6 +123,8 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
    проверен выборочно живьём (sevcator, MatinGhanbari, r3zarahimi — живы; битых строк и дублей нет).
    Отложено: усиление ru_probe, точечный аудит критичных скриптов, честная тема «свой сервер
    ~$5/мес с VLESS/Reality за Cloudflare как единственная полная гарантия».
+21. **Проверки из России стали ежечасными + ИИ-аналитика блокировок (Groq)** (PR #23, #24). Диагноз слабости ru_probe: cron `25 */3` троттлится GitHub до раза в 12-14 ч → ~40-80 проб в день на пул ~1000 серверов. Фикс: dispatch ru_probe.yml из метронома heartbeat в каждый часовой цикл (параллельно сборке, своя группа ru-probe, report=false без Telegram-спама), BATCH 40→60 (env PROBE_BATCH), узлов 3→5 (env PROBE_NODES), таймаут 20→45 мин, адаптивный backoff 429 (30/60/90 с), jitter. Новый scripts/ai_patterns.py: «плохие» сети/порты/протоколы считает НАШ код по доле заблокированных (пороги: ASN ≥8 проверенных/≥5 заблокированных/≥60%), Groq (llama-3.3-70b-versatile, JSON-режим) только объясняет готовые агрегаты — фантазии модели не влияют на подписку; fingerprint + переиспользование ответа 6 ч; без GROQ_API_KEY — статистика всё равно пишется. build_subscription: AI_PATTERN_PENALTY_MS=60 по bad_asns, ТОЛЬКО confidence=high и TTL 48 ч. Владелец добывает ключ Groq → секрет GROQ_API_KEY.
+
 ## 8. Открытые вопросы / отложенное
 
 - **Проверить первую CI-сборку после слияний PR #2–#5**: файлы `output/subscription_ai.txt` (у владельца 404), `output/risk_scores.json`, `output/site_reach.json`, `output/subscription_frag_mobile.json` должны появиться в main. Команда: `gh run list --workflow=build_subscription.yml` — смотреть запуски после `de7b1ae`.
