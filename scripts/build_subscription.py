@@ -189,6 +189,10 @@ LTE_RED_DROP_MAX_SHARE = 0.4          # красных больше этой д�
 PROBE_PENALTY_MS = 100                # штраф, когда ВСЕ русские узлы назвали сервер недоступным (0 = выключено)
 PROBE_TTL_HOURS = 48                  # старше этого результат проверки не учитывается
 
+AI_PATTERNS_FILE = os.path.join(OUT_DIR, "ai_patterns.json")
+AI_PATTERN_TTL_HOURS = 48             # отчёт ИИ-аналитики старше этого не учитывается
+AI_PATTERN_PENALTY_MS = 60            # штраф серверам из «плохой» сети (только при confidence=high)
+
 SIGNALS_ENABLED = True                # списки РКН, сети ТСПУ, приоритет стран (scripts/net_signals.py)
 MOBILE_EXCLUDE_RKN = True             # в мобильную добавку не берём серверы из списков РКН
 MOBILE_EXCLUDE_TSPU = True            # в мобильную добавку не берём серверы из ТСПУ-сетей (False = как раньше)
@@ -498,6 +502,31 @@ def load_risk():
         return {}
 
 
+def load_ai_patterns():
+    """Читает output/ai_patterns.json (ИИ-аналитика блокировок, ai_patterns.py).
+    Список «плохих» сетей учитывается только если отчёт свежий и уверенность высокая.
+    Ошибка или отсутствие файла — не проблема: возвращаем пустой список."""
+    try:
+        with open(AI_PATTERNS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return []
+    if not isinstance(data, dict) or data.get("confidence") != "high":
+        return []
+    try:
+        updated = float(data.get("updated", 0))
+        if time.time() - updated > AI_PATTERN_TTL_HOURS * 3600:
+            print("Отчёт ИИ-аналитики старше %d часов — не учитываю." % AI_PATTERN_TTL_HOURS)
+            return []
+    except (TypeError, ValueError):
+        return []
+    bad = data.get("bad_asns")
+    if not isinstance(bad, list):
+        return []
+    return [str(item.get("key", "")).upper() for item in bad
+            if isinstance(item, dict) and item.get("key")]
+
+
 def addr_key_of(c):
     """host:port для любой ссылки (в отличие от probe_key — не только vless/trojan)."""
     try:
@@ -571,6 +600,11 @@ def make_sort_key(reports, now, probe, sig=None):
               f"({'высокое, бонусы усилены' if high_pressure else 'в норме'})")
     if probe:
         print(f"Проверка из РФ: записей {len(probe)}, штраф до {PROBE_PENALTY_MS} мс")
+    bad_asns = load_ai_patterns()
+    if bad_asns:
+        print(f"ИИ-аналитика: «плохих» сетей {len(bad_asns)} "
+              f"({', '.join(bad_asns[:5])}...), штраф {AI_PATTERN_PENALTY_MS} мс "
+              f"при confidence=high")
 
     def sort_key(c):
         ping = c.get("ping_ms", 9999)
@@ -598,6 +632,9 @@ def make_sort_key(reports, now, probe, sig=None):
         bonus += max(-AI_MAX_BONUS_MS, min(AI_MAX_BONUS_MS, ai_bonus))
 
         penalty = probe_penalty_ms(c, probe, now_ts)
+
+        if bad_asns and str(c.get("net_asn", "") or "").upper() in bad_asns:
+            penalty += AI_PATTERN_PENALTY_MS
 
         risk = risk_scores.get(addr_key_of(c))
         if risk:
