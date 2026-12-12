@@ -31,6 +31,10 @@ ASN_FILE = os.path.join(OUT_DIR, "asn_info.json")
 RAW_FILE = os.path.join(OUT_DIR, "raw_servers.txt")
 PATTERNS_FILE = os.path.join(OUT_DIR, "ai_patterns.json")
 MEMORY_FILE = os.path.join(OUT_DIR, "ai_memory.md")  # постоянная память ИИ: накопленные выводы
+EVENTS_FILE = os.path.join(OUT_DIR, "ai_events.jsonl")  # фоновый журнал событий ИИ (пишется каждый цикл)
+SIGNALS_FILE = os.path.join(OUT_DIR, "network_signals.json")  # реестр РКН + ТСПУ
+SITEREACH_FILE = os.path.join(OUT_DIR, "site_reach.json")  # доступность сайтов с серверов
+REPORTS_FILE = os.path.join(OUT_DIR, "server_reports.json")  # подтверждения владельца
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 # llama-3.3-70b-versatile деприирован Groq для Free/Developer-тарифа (shutdown 16.08.2026),
@@ -52,6 +56,8 @@ AI_REFRESH_HOURS = 1       # ИИ делает выводы каждый час 
 MAX_TOKENS = 900
 MAX_MEMORY_CHARS = 12000   # сколько символов памяти даём ИИ в промпт (хвост, от старых к новым)
 MEMORY_FILE_LIMIT = 40000  # предел размера файла памяти (лишнее с начала отрезаем)
+MAX_EVENT_LINES = 400      # хранить последние N событий фонового журнала
+MAX_DIGEST_CHARS = 2500    # сколько символов журнала событий даём ИИ в промпт
 
 PROTO_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]+)://")
 
@@ -145,6 +151,7 @@ def collect_stats():
     by_asn, by_port, by_proto = {}, {}, {}
     asn_names = {}
     blocked_total = 0
+    blocked_keys = []
     for key, entry in fresh.items():
         total = int(entry.get("total", 0) or 0)
         ok = int(entry.get("ok", 0) or 0)
@@ -152,6 +159,8 @@ def collect_stats():
             continue
         blocked = ok == 0
         blocked_total += 1 if blocked else 0
+        if blocked:
+            blocked_keys.append(key)
         info = servers.get(key) or {}
         host = info.get("host") or key.rsplit(":", 1)[0]
         port = info.get("port") or key.rsplit(":", 1)[-1]
@@ -164,13 +173,36 @@ def collect_stats():
         bump(by_port, str(port), blocked)
         bump(by_proto, proto, blocked)
 
+    # Новые источники данных для ИИ (фон между часовыми выводами):
+    signals = load_json(SIGNALS_FILE) or {}
+    rkn = signals.get("rkn") or {}
+    tspu = signals.get("tspu") or {}
+    site_reach = load_json(SITEREACH_FILE) or {}
+    site_checked = 0
+    site_deep_blocked = 0
+    for res in (site_reach.get("results") or {}).values():
+        if isinstance(res, dict) and res:
+            site_checked += 1
+            if not any(bool(v) for v in res.values()):
+                site_deep_blocked += 1
+    reports = load_json(REPORTS_FILE) or {}
+
     return {
         "checked": len(fresh),
         "blocked": blocked_total,
+        "blocked_keys": sorted(blocked_keys),
         "bad_asns": to_bad(by_asn, MIN_CHECKED_ASN, MIN_BLOCKED_ASN, ASN_BAD_SHARE,
                            lambda k: asn_names.get(k, "")),
         "bad_ports": to_bad(by_port, MIN_CHECKED_PORT, MIN_BLOCKED_PORT, PORT_BAD_SHARE),
         "bad_protos": to_bad(by_proto, MIN_CHECKED_PROTO, 3, PROTO_BAD_SHARE),
+        "context": {
+            "rkn_ranges": int(rkn.get("ranges", 0) or 0),
+            "rkn_pool_flagged": int(rkn.get("pool_flagged", 0) or 0),
+            "tspu_pool_flagged": int(tspu.get("pool_flagged", 0) or 0),
+            "site_checked": site_checked,
+            "site_deep_blocked": site_deep_blocked,
+            "owner_reports": len(reports),
+        },
     }
 
 
@@ -244,7 +276,73 @@ def build_trend(doc, stats):
     return "; ".join(parts)
 
 
-def groq_review(stats, memory, trend):
+def harvest_events(stats, doc):
+    """ФОНОВАЯ РАБОТА ИИ между выводами: вызывается каждый цикл (даже без запроса к Groq).
+    Сравнивает срез с прошлым, вычисляет события и дописывает их в журнал ai_events.jsonl."""
+    events = []
+    ctx = stats.get("context", {})
+    prev_blocked_set = set(doc.get("blocked_keys", []) or [])
+    prev_ctx = doc.get("context", {}) or {}
+    cur_blocked_set = set(stats.get("blocked_keys", []) or [])
+    new_blocked = sorted(cur_blocked_set - prev_blocked_set)
+    recovered = sorted(prev_blocked_set - cur_blocked_set)
+    if new_blocked:
+        events.append("новых заблокированных серверов: %d (%s)"
+                      % (len(new_blocked), ", ".join(new_blocked[:6]) + ("..." if len(new_blocked) > 6 else "")))
+    if recovered:
+        events.append("отболели (снова отвечают): %d (%s)"
+                      % (len(recovered), ", ".join(recovered[:6]) + ("..." if len(recovered) > 6 else "")))
+    for field, title in (("rkn_ranges", "диапазонов в реестре РКН"),
+                         ("rkn_pool_flagged", "серверов пула в реестре РКН"),
+                         ("tspu_pool_flagged", "серверов пула под ТСПУ"),
+                         ("site_deep_blocked", "серверов с полностью недоступными сайтами"),
+                         ("owner_reports", "подтверждений владельца")):
+        prev_val = prev_ctx.get(field, 0)
+        cur_val = ctx.get(field, 0)
+        if cur_val != prev_val:
+            events.append("%s: %d -> %d (%+d)" % (title, prev_val, cur_val, cur_val - prev_val))
+    if events:
+        line = json.dumps({"ts": int(time.time()),
+                           "checked": stats["checked"], "blocked": stats["blocked"],
+                           "events": events}, ensure_ascii=False)
+        try:
+            os.makedirs(OUT_DIR, exist_ok=True)
+            with open(EVENTS_FILE, "a", encoding="utf-8") as f:
+                f.write(line + "\n")
+            with open(EVENTS_FILE, encoding="utf-8") as f:
+                lines = f.readlines()
+            if len(lines) > MAX_EVENT_LINES:
+                tmp = EVENTS_FILE + ".tmp"
+                with open(tmp, "w", encoding="utf-8") as f:
+                    f.writelines(lines[-MAX_EVENT_LINES:])
+                os.replace(tmp, EVENTS_FILE)
+        except OSError as e:
+            print("ИИ-аналитика: не смог записать журнал событий (%s)" % e)
+    return events
+
+
+def events_digest(since_ts):
+    """Хвост журнала событий с момента прошлого вывода ИИ — подаётся в промпт."""
+    lines = []
+    try:
+        with open(EVENTS_FILE, encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except ValueError:
+                    continue
+                if rec.get("ts", 0) >= since_ts:
+                    stamp = time.strftime("%d.%m %H:%M", time.gmtime(rec.get("ts", 0)))
+                    lines.append("%s: %s" % (stamp, "; ".join(rec.get("events", []))))
+    except OSError:
+        return ""
+    return "\n".join(lines[-24:])[-MAX_DIGEST_CHARS:]
+
+
+def groq_review(stats, memory, trend, digest):
     """Спрашивает Groq. Возвращает (summary, advice, confidence, model) или бросает исключение.
     Перебирает модели: GROQ_MODEL, затем GROQ_FALLBACKS (если модель деприирована/недоступна)."""
     key = os.environ.get("GROQ_API_KEY", "").strip()
@@ -257,6 +355,8 @@ def groq_review(stats, memory, trend):
         "bad_ports": stats["bad_ports"][:8],
         "bad_protos": stats["bad_protos"][:6],
         "trend": trend,
+        "context": stats.get("context", {}),
+        "events_since_last_conclusion": digest,
     }
     system = (
         "Ты аналитик по интернет-цензуре в России. Тебе дают агрегированную статистику "
@@ -268,6 +368,12 @@ def groq_review(stats, memory, trend):
         "confidence=high только если выборка большая (blocked_total >= 20) и картина "
         "однозначная. Не выдумывай ASN и факты, которых нет в данных."
     )
+    if digest:
+        system += (
+            "\n\nЖурнал событий, собранный тобой в фоне между выводами (каждый цикл "
+            "конвейера фиксировал изменения):\n" + digest
+            + "\nОпирайся на него: события показывают, ЧТО именно менялось между выводами."
+        )
     if memory:
         system += (
             "\n\nТвои прошлые выводы (накопленный опыт, от старых к свежим):\n"
@@ -353,10 +459,24 @@ def main():
     memory = load_memory_tail()
     trend = build_trend(doc, stats)
 
+    # ФОНОВАЯ РАБОТА: фиксируем события в журнал каждый цикл — независимо от того,
+    # пришло ли время часового вывода. Так ИИ не теряет ничего между выводами.
+    fresh_events = harvest_events(stats, doc)
+    if fresh_events:
+        print("ИИ-фоновая работа: зафиксировано событий: %d" % len(fresh_events))
+
+    try:
+        last_conclusion = int(doc.get("ai_updated", 0) or 0)
+    except (TypeError, ValueError):
+        last_conclusion = 0
+    digest = events_digest(last_conclusion)
+
     doc = {
         "updated": int(time.time()),
         "fingerprint": fingerprint,
         "trend": trend,
+        "context": stats.get("context", {}),
+        "blocked_keys": stats.get("blocked_keys", []),
         "checked": stats["checked"],
         "blocked": stats["blocked"],
         "bad_asns": stats["bad_asns"],
@@ -370,7 +490,7 @@ def main():
 
     if need_ai:
         try:
-            summary, advice, confidence, used_model = groq_review(stats, memory, trend)
+            summary, advice, confidence, used_model = groq_review(stats, memory, trend, digest)
             doc.update({"summary": summary, "advice": advice,
                         "confidence": confidence, "model": used_model,
                         "ai_updated": int(time.time())})
