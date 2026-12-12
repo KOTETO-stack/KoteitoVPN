@@ -63,6 +63,8 @@ jobs:
           LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
           LTE_BOT_ALLOWED: ${{ secrets.LTE_BOT_ALLOWED || secrets.TELEGRAM_CHAT_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           # Ждать появления dispatch-запуска workflow, созданного ПОСЛЕ момента $2 (unix).
           # Печатает id запуска (или пусто). БЕЗ gh run watch — он возвращался раньше времени.
@@ -158,6 +160,8 @@ jobs:
               git pull --rebase || true
               git push origin HEAD:main || true
             fi
+            echo "=== Цикл $i: сторож подписки ==="
+            python3 scripts/watchdog.py || true
             echo "=== Цикл $i готов, сплю 20 минут ==="
             sleep 1200
           done
