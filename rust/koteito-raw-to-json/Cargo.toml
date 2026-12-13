@@ -1,0 +1,12 @@
+[package]
+name = "koteito-raw-to-json"
+version = "1.0.0"
+edition = "2021"
+description = "Rust-порт scripts/raw_to_json.py: output/raw_servers.txt → raw_configs.json (список строк)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[bin]]
+name = "raw_to_json"
+path = "src/main.rs"

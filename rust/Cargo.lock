@@ -51,6 +51,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "koteito-filter-clean"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "koteito-geo"
 version = "1.0.0"
 dependencies = [
@@ -73,6 +80,13 @@ dependencies = [
 
 [[package]]
 name = "koteito-ping-test"
+version = "1.0.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "koteito-raw-to-json"
 version = "1.0.0"
 dependencies = [
  "serde_json",

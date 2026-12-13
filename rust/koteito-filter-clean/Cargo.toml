@@ -1,0 +1,12 @@
+[package]
+name = "koteito-filter-clean"
+version = "1.0.0"
+edition = "2021"
+description = "Rust-порт scripts/filter_clean.py: raw_configs.json → clean_configs.json (vless/trojan/hysteria2/wireguard/warp, ai_only-метки, дедуп по host:port)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[bin]]
+name = "filter_clean"
+path = "src/main.rs"
