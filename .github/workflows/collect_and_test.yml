@@ -55,8 +55,8 @@ jobs:
           restore-keys: |
             rust-${{ runner.os }}-
 
-      - name: Build Rust helpers (dns_test, filter_clean, build_raw_list, check_sources)
-        run: cargo build --release --manifest-path rust/Cargo.toml --bin dns_test --bin filter_clean --bin build_raw_list --bin check_sources
+      - name: Build Rust helpers
+        run: cargo build --release --manifest-path rust/Cargo.toml --bins
 
       - name: Run collector -> discover -> filter -> ping -> dns
         env:

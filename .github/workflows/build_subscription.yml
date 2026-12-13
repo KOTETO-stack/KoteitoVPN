@@ -42,11 +42,8 @@ jobs:
           restore-keys: |
             rust-${{ runner.os }}-
 
-      - name: Build Rust helpers (dns_test, xray_mask, build_status_page, raw_to_json, filter_clean)
-        run: |
-          cargo build --release --manifest-path rust/Cargo.toml \
-            --bin dns_test --bin xray_mask --bin build_status_page \
-            --bin raw_to_json --bin filter_clean
+      - name: Build Rust helpers
+        run: cargo build --release --manifest-path rust/Cargo.toml --bins
 
       - name: Restore signal lists cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
