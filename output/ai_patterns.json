@@ -1,13 +1,13 @@
 {
- "updated": 1797152814,
+ "updated": 1797155964,
  "fingerprint": "f529cc8b3d8cfdc2",
- "trend": "проверено: 809 (+8), заблокировано: 55 (-2); список плохих сетей не изменился",
+ "trend": "проверено: 807 (-2), заблокировано: 57 (+2); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 11003,
-  "rkn_pool_flagged": 53,
-  "tspu_pool_flagged": 306,
+  "rkn_pool_flagged": 55,
+  "tspu_pool_flagged": 293,
   "site_checked": 220,
-  "site_deep_blocked": 115,
+  "site_deep_blocked": 113,
   "owner_reports": 0
  },
  "blocked_keys": [
@@ -16,6 +16,7 @@
   "103.238.227.211:21003",
   "103.238.227.211:21004",
   "104.105.78.166:63409",
+  "104.18.36.242:443",
   "13.141.36.121:443",
   "13.143.137.15:31004",
   "135.126.12.63:443",
@@ -42,7 +43,7 @@
   "201.24.52.205:443",
   "203.74.127.194:20005",
   "206.206.78.36:443",
-  "207.65.189.9:443",
+  "38.107.234.57:8443",
   "38.180.107.86:443",
   "38.180.207.237:443",
   "45.144.234.157:14430",
@@ -62,19 +63,19 @@
   "fin4.starmy.store:443",
   "fin5.starmy.store:443",
   "fin7.starmy.store:443",
+  "fr3.starmy.store:443",
   "fr30.enzonic.com:25707",
   "news.cityguide.site:443",
-  "nl1.nfnpx.online:443",
+  "nl1-in.starmy.store:443",
   "pl5.starmy.store:443"
  ],
- "checked": 809,
- "blocked": 55,
+ "checked": 807,
+ "blocked": 57,
  "bad_asns": [],
  "bad_ports": [],
  "bad_protos": [],
  "summary": "Nаблюдается небольшое снижение количества заблокированных серверов, при этом список плохих сетей не изменился. Количество серверов в реестре РКН и пулах под ТСПУ продолжает колебаться. Количество серверов с полностью недоступными сайтами остается относительно высоким после значительного роста.",
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "medium",
- "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
- "ai_updated": 1797152819
+ "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 }
