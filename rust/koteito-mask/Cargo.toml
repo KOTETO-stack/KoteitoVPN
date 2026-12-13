@@ -1,0 +1,12 @@
+[package]
+name = "koteito-mask"
+version = "1.0.0"
+edition = "2021"
+description = "Пилот Rust-переписи: xray_mask.py (uTLS fingerprint fp=chrome). Байт-в-байт совместим с Python-версией."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[bin]]
+name = "xray_mask"
+path = "src/main.rs"
