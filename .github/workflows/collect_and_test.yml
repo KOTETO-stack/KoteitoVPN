@@ -66,7 +66,8 @@ jobs:
           # режиме бинарь печатает подсказку и завершается кодом 1, подстраховка
           # запускает Python (волна 7 включит Rust полностью)
           if ! scripts/target/release/check_sources; then python scripts/check_sources.py; fi
-          python scripts/collect_telegram.py
+          # collect_telegram на Rust: без TLS-крейтов реальный режим = код 1, подстраховка Python
+          if ! scripts/target/release/collect_telegram; then python scripts/collect_telegram.py; fi
           # collect_sources на Rust: сетевой скрипт — без TLS-крейтов реальный режим
           # завершается кодом 1, подстраховка запускает Python (волна 7 включит TLS)
           if ! scripts/target/release/collect_sources; then python scripts/collect_sources.py; fi
