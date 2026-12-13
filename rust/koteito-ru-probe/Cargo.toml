@@ -1,0 +1,12 @@
+[package]
+name = "koteito-ru-probe"
+version = "1.0.0"
+edition = "2021"
+description = "Пилот Rust-переписи: ru_probe.py — проверка серверов с российских узлов check-host.net (TCP), батчами, с backoff 429."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[bin]]
+name = "ru_probe"
+path = "src/main.rs"
