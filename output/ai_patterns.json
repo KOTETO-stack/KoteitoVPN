@@ -1,13 +1,13 @@
 {
- "updated": 1797169940,
+ "updated": 1797173116,
  "fingerprint": "f529cc8b3d8cfdc2",
- "trend": "проверено: 739 (-13), заблокировано: 61 (+1); список плохих сетей не изменился",
+ "trend": "проверено: 691 (-48), заблокировано: 57 (-4); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 11028,
-  "rkn_pool_flagged": 48,
-  "tspu_pool_flagged": 239,
+  "rkn_pool_flagged": 52,
+  "tspu_pool_flagged": 237,
   "site_checked": 220,
-  "site_deep_blocked": 124,
+  "site_deep_blocked": 123,
   "owner_reports": 0
  },
  "blocked_keys": [
@@ -23,9 +23,8 @@
   "136.148.222.188:443",
   "144.172.85.49:443",
   "144.31.119.0:443",
-  "144.31.131.14:443",
-  "144.31.4.24:443",
   "144.31.4.91:443",
+  "144.31.7.230:443",
   "150.241.75.79:443",
   "155.181.43.62:60702",
   "156.245.144.61:46977",
@@ -52,7 +51,6 @@
   "45.93.32.107:443",
   "46.149.68.20:8457",
   "5.199.171.198:443",
-  "5.255.121.5:443",
   "66.212.28.12:8620",
   "67.209.184.133:443",
   "72.56.41.129:443",
@@ -63,24 +61,21 @@
   "ee.aksay.pro:8443",
   "fi3.nucu4ka.space:4443",
   "fin5.starmy.store:443",
-  "fin6.starmy.store:443",
-  "fin7.starmy.store:443",
-  "fr3.starmy.store:443",
   "fr30.enzonic.com:25707",
   "news.cityguide.site:443",
   "nl1-in.starmy.store:443",
+  "nl4.nfnpx.online:443",
+  "pl4.starmy.store:443",
   "pl5.starmy.store:443",
-  "pl6.starmy.store:443",
-  "xinnusvpn.duckdns.org:8443"
+  "wokgdap4.509821.xyz:2087"
  ],
- "checked": 739,
- "blocked": 61,
+ "checked": 691,
+ "blocked": 57,
  "bad_asns": [],
  "bad_ports": [],
  "bad_protos": [],
  "summary": "Nаблюдается стабилизация количества заблокированных серверов, при этом список плохих сетей не изменился. Было заблокировано 3 новых сервера, включая те, что используют порты 443 и 8443. Количество серверов в реестре РКН и пулах под ТСПУ продолжает колебаться. Количество серверов с полностью недоступными сайтами остается относительно высоким после значительного роста.",
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "medium",
- "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
- "ai_updated": 1797169945
+ "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 }
