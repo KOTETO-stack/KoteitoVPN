@@ -55,8 +55,8 @@ jobs:
           restore-keys: |
             rust-${{ runner.os }}-
 
-      - name: Build Rust helper (dns_test)
-        run: cargo build --release --manifest-path rust/Cargo.toml --bin dns_test
+      - name: Build Rust helper (dns_test, filter_clean)
+        run: cargo build --release --manifest-path rust/Cargo.toml --bin dns_test --bin filter_clean
 
       - name: Run collector -> discover -> filter -> ping -> dns
         env:
@@ -66,7 +66,7 @@ jobs:
           python scripts/collect_telegram.py
           python scripts/collect_sources.py
           python scripts/discover_sources.py
-          python scripts/filter_clean.py
+          if ! rust/target/release/filter_clean; then python scripts/filter_clean.py; fi
           python scripts/ping_test.py
           # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
           if ! rust/target/release/dns_test; then python scripts/dns_test.py; fi
