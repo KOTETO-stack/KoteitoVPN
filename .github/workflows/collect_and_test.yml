@@ -70,7 +70,7 @@ jobs:
           # collect_sources на Rust: сетевой скрипт — без TLS-крейтов реальный режим
           # завершается кодом 1, подстраховка запускает Python (волна 7 включит TLS)
           if ! scripts/target/release/collect_sources; then python scripts/collect_sources.py; fi
-          python scripts/discover_sources.py
+          if ! scripts/target/release/discover_sources; then python scripts/discover_sources.py; fi
           if ! scripts/target/release/filter_clean; then python scripts/filter_clean.py; fi
           python scripts/ping_test.py
           # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
