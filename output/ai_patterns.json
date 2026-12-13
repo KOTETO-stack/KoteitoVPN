@@ -1,13 +1,13 @@
 {
- "updated": 1797125095,
+ "updated": 1797128165,
  "fingerprint": "f529cc8b3d8cfdc2",
- "trend": "проверено: 594 (+52), заблокировано: 42 (+0); список плохих сетей не изменился",
+ "trend": "проверено: 625 (+31), заблокировано: 42 (+0); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 11003,
-  "rkn_pool_flagged": 52,
-  "tspu_pool_flagged": 290,
+  "rkn_pool_flagged": 53,
+  "tspu_pool_flagged": 294,
   "site_checked": 220,
-  "site_deep_blocked": 44,
+  "site_deep_blocked": 46,
   "owner_reports": 0
  },
  "blocked_keys": [
@@ -54,13 +54,14 @@
   "pl4.starmy.store:443",
   "pl6.starmy.store:443"
  ],
- "checked": 594,
+ "checked": 625,
  "blocked": 42,
  "bad_asns": [],
  "bad_ports": [],
  "bad_protos": [],
- "summary": "Nаблюдается рост количества заблокированных серверов, при этом список плохих сетей не изменился. Было заблокировано 6 новых серверов, включая те, что используют порты 443 и 60702. Количество серверов в реестре РКН увеличилось на 5, а в пулах под ТСПУ - на 66. Количество серверов с полностью недоступными сайтами уменьшилось на 71.",
+ "summary": "Nаблюдается стабилизация количества заблокированных серверов, при этом список плохих сетей не изменился. Количество серверов в реестре РКН и пулах под ТСПУ продолжает колебаться. Количество серверов с полностью недоступными сайтами остается относительно низким после значительного снижения ранее.",
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "medium",
- "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+ "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+ "ai_updated": 1797128170
 }
