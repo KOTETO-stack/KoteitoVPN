@@ -32,6 +32,21 @@ jobs:
         id: cdate
         run: echo "d=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
+      - name: Rust helpers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            rust/target
+            ~/.cargo
+          key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: |
+            rust-${{ runner.os }}-
+
+      - name: Build Rust helpers (dns_test, xray_mask, build_status_page)
+        run: |
+          cargo build --release --manifest-path rust/Cargo.toml \
+            --bin dns_test --bin xray_mask --bin build_status_page
+
       - name: Restore signal lists cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -63,16 +78,17 @@ jobs:
           python scripts/raw_to_json.py
           python scripts/filter_clean.py
           python scripts/ping_test.py
-          python scripts/dns_test.py
+          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
+          if ! rust/target/release/dns_test; then python scripts/dns_test.py; fi
           python scripts/geo_flag.py
-          python scripts/xray_mask.py
+          if ! rust/target/release/xray_mask; then python scripts/xray_mask.py; fi
           python scripts/ooni_censorship_index.py
           python scripts/risk_model.py || echo "risk_model: ошибка, оценка риска пропущена"
           python scripts/build_subscription.py
           python scripts/site_check.py || echo "site_check: ошибка, проверка сайтов пропущена"
           python scripts/update_info.py || echo "update_info: ошибка, README не обновлён"
           python scripts/build_ad_block_rules.py
-          python scripts/build_status_page.py
+          if ! rust/target/release/build_status_page; then python scripts/build_status_page.py; fi
 
       - name: Commit updated subscription
         run: |

@@ -45,6 +45,19 @@ jobs:
           restore-keys: |
             server-history-
 
+      - name: Rust helpers cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            rust/target
+            ~/.cargo
+          key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
+          restore-keys: |
+            rust-${{ runner.os }}-
+
+      - name: Build Rust helper (dns_test)
+        run: cargo build --release --manifest-path rust/Cargo.toml --bin dns_test
+
       - name: Run collector -> discover -> filter -> ping -> dns
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -55,7 +68,8 @@ jobs:
           python scripts/discover_sources.py
           python scripts/filter_clean.py
           python scripts/ping_test.py
-          python scripts/dns_test.py
+          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
+          if ! rust/target/release/dns_test; then python scripts/dns_test.py; fi
           python scripts/build_raw_list.py
 
       - name: Save server history
