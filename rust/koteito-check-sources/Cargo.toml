@@ -1,0 +1,12 @@
+[package]
+name = "koteito-check-sources"
+version = "1.0.0"
+edition = "2021"
+description = "Rust-порт scripts/check_sources.py: проверка живости источников (sources.txt → output/source_health.json/.txt)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[bin]]
+name = "check_sources"
+path = "src/main.rs"
