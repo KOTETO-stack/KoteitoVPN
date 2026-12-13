@@ -36,19 +36,6 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
-            rust/target
-            ~/.cargo
-          key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
-          restore-keys: |
-            rust-${{ runner.os }}-
-
-      - name: Build Rust helpers
-        run: cargo build --release --manifest-path rust/Cargo.toml --bins
-
-      - name: Rust helpers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
             scripts/target
             ~/.cargo
           key: koteito-rs-${{ runner.os }}-${{ hashFiles('scripts/Cargo.lock') }}
@@ -87,20 +74,20 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
-          if ! rust/target/release/raw_to_json; then if ! scripts/target/release/raw_to_json; then python scripts/raw_to_json.py; fi; fi
-          if ! rust/target/release/filter_clean; then if ! scripts/target/release/filter_clean; then python scripts/filter_clean.py; fi; fi
+          if ! scripts/target/release/raw_to_json; then python scripts/raw_to_json.py; fi
+          if ! scripts/target/release/filter_clean; then python scripts/filter_clean.py; fi
           python scripts/ping_test.py
           # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
-          if ! rust/target/release/dns_test; then if ! scripts/target/release/dns_test; then python scripts/dns_test.py; fi; fi
+          if ! scripts/target/release/dns_test; then python scripts/dns_test.py; fi
           python scripts/geo_flag.py
-          if ! rust/target/release/xray_mask; then if ! scripts/target/release/xray_mask; then python scripts/xray_mask.py; fi; fi
+          if ! scripts/target/release/xray_mask; then python scripts/xray_mask.py; fi
           python scripts/ooni_censorship_index.py
           python scripts/risk_model.py || echo "risk_model: ошибка, оценка риска пропущена"
           python scripts/build_subscription.py
           python scripts/site_check.py || echo "site_check: ошибка, проверка сайтов пропущена"
           python scripts/update_info.py || echo "update_info: ошибка, README не обновлён"
           python scripts/build_ad_block_rules.py
-          if ! rust/target/release/build_status_page; then if ! scripts/target/release/build_status_page; then python scripts/build_status_page.py; fi; fi
+          if ! scripts/target/release/build_status_page; then python scripts/build_status_page.py; fi
 
       - name: Commit updated subscription
         run: |
