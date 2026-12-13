@@ -1,0 +1,14 @@
+# Rust-хелперы конвейера KoteitoVPN живут прямо в scripts/ (рядом с *.py).
+# По одному бинарю на скрипт: cargo build --release --manifest-path scripts/Cargo.toml --bins
+# Бинарные имена совпадают с scripts/<имя>.py — workflow вызывает scripts/target/release/<имя>.
+[package]
+name = "koteito"
+version = "1.0.0"
+edition = "2021"
+description = "Rust-порт хелперов конвейера KoteitoVPN (паритет байт-в-байт с scripts/*.py)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[profile.release]
+opt-level = 2
