@@ -49,19 +49,6 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
-            rust/target
-            ~/.cargo
-          key: rust-${{ runner.os }}-${{ hashFiles('rust/Cargo.lock') }}
-          restore-keys: |
-            rust-${{ runner.os }}-
-
-      - name: Build Rust helpers
-        run: cargo build --release --manifest-path rust/Cargo.toml --bins
-
-      - name: Rust helpers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
             scripts/target
             ~/.cargo
           key: koteito-rs-${{ runner.os }}-${{ hashFiles('scripts/Cargo.lock') }}
@@ -78,15 +65,17 @@ jobs:
           # check_sources на Rust: сетевой скрипт — без TLS-крейтов в реальном
           # режиме бинарь печатает подсказку и завершается кодом 1, подстраховка
           # запускает Python (волна 7 включит Rust полностью)
-          if ! rust/target/release/check_sources; then if ! scripts/target/release/check_sources; then python scripts/check_sources.py; fi; fi
+          if ! scripts/target/release/check_sources; then python scripts/check_sources.py; fi
           python scripts/collect_telegram.py
-          python scripts/collect_sources.py
+          # collect_sources на Rust: сетевой скрипт — без TLS-крейтов реальный режим
+          # завершается кодом 1, подстраховка запускает Python (волна 7 включит TLS)
+          if ! scripts/target/release/collect_sources; then python scripts/collect_sources.py; fi
           python scripts/discover_sources.py
-          if ! rust/target/release/filter_clean; then if ! scripts/target/release/filter_clean; then python scripts/filter_clean.py; fi; fi
+          if ! scripts/target/release/filter_clean; then python scripts/filter_clean.py; fi
           python scripts/ping_test.py
           # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
-          if ! rust/target/release/dns_test; then if ! scripts/target/release/dns_test; then python scripts/dns_test.py; fi; fi
-          if ! rust/target/release/build_raw_list; then if ! scripts/target/release/build_raw_list; then python scripts/build_raw_list.py; fi; fi
+          if ! scripts/target/release/dns_test; then python scripts/dns_test.py; fi
+          if ! scripts/target/release/build_raw_list; then python scripts/build_raw_list.py; fi
 
       - name: Save server history
         if: success()
