@@ -1,0 +1,16 @@
+[package]
+name = "koteito-ai-weights"
+version = "1.0.0"
+edition = "2021"
+description = "Пилот Rust-переписи: ai_weights.py (признаки URI из советов ИИ, валидация правил, вес сервера)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[lib]
+name = "koteito_ai_weights"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ai_weights"
+path = "src/main.rs"
