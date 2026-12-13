@@ -1,0 +1,12 @@
+[package]
+name = "koteito-build-raw-list"
+version = "1.0.0"
+edition = "2021"
+description = "Rust-порт scripts/build_raw_list.py: dns_checked_configs.json → output/raw_servers.txt."
+
+[dependencies]
+serde_json = "1"
+
+[[bin]]
+name = "build_raw_list"
+path = "src/main.rs"
