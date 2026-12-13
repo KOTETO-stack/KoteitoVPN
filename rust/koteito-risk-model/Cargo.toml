@@ -1,0 +1,12 @@
+[package]
+name = "koteito-risk-model"
+version = "1.0.0"
+edition = "2021"
+description = "Rust-перепись: risk_model.py — ИИ-оценка риска блокировки серверов (логистическая регрессия)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[bin]]
+name = "risk_model"
+path = "src/main.rs"
