@@ -55,14 +55,17 @@ jobs:
           restore-keys: |
             rust-${{ runner.os }}-
 
-      - name: Build Rust helper (dns_test, filter_clean)
-        run: cargo build --release --manifest-path rust/Cargo.toml --bin dns_test --bin filter_clean
+      - name: Build Rust helpers (dns_test, filter_clean, build_raw_list, check_sources)
+        run: cargo build --release --manifest-path rust/Cargo.toml --bin dns_test --bin filter_clean --bin build_raw_list --bin check_sources
 
       - name: Run collector -> discover -> filter -> ping -> dns
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python scripts/check_sources.py
+          # check_sources на Rust: сетевой скрипт — без TLS-крейтов в реальном
+          # режиме бинарь печатает подсказку и завершается кодом 1, подстраховка
+          # запускает Python (волна 7 включит Rust полностью)
+          if ! rust/target/release/check_sources; then python scripts/check_sources.py; fi
           python scripts/collect_telegram.py
           python scripts/collect_sources.py
           python scripts/discover_sources.py
@@ -70,7 +73,7 @@ jobs:
           python scripts/ping_test.py
           # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
           if ! rust/target/release/dns_test; then python scripts/dns_test.py; fi
-          python scripts/build_raw_list.py
+          if ! rust/target/release/build_raw_list; then python scripts/build_raw_list.py; fi
 
       - name: Save server history
         if: success()
