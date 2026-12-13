@@ -10,13 +10,13 @@
 //!
 //! Форматы совпадают с тем, что выдаёт Python-харнесс (см. rust/parity_ai_weights.sh).
 
-use koteito_ai_weights::{describe, load_rules, score_with};
+use koteito::{describe, load_rules, score_with};
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::exit;
 
-fn rules_to_json(rules: &[koteito_ai_weights::Rule]) -> String {
+fn rules_to_json(rules: &[koteito::Rule]) -> String {
     let arr: Vec<_> = rules
         .iter()
         .map(|r| json!([r.field, r.value, r.weight]))
