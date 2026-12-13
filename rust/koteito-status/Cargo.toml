@@ -1,0 +1,12 @@
+[package]
+name = "koteito-status"
+version = "1.0.0"
+edition = "2021"
+description = "Пилот Rust-переписи: build_status_page.py (docs/index.html + docs/history.json, sparkline SVG)."
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[[bin]]
+name = "build_status_page"
+path = "src/main.rs"
