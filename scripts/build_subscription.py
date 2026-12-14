@@ -132,7 +132,7 @@ CELLULAR_BONUS_MS = 80                # бонус протоколам из CEL
 CELLULAR_PROTOCOLS = set()            # пусто: на LTE дело в серверах, а не в протоколе
 STABLE_TRANSPORTS = {"xhttp", "grpc", "ws"}
 MAX_PER_COUNTRY = 10                  # максимум серверов одной страны в ОДНОЙ подписке
-EXCLUDED_COUNTRIES = {"RU"}           # серверы внутри России не берём в основной пул
+EXCLUDED_COUNTRIES = {"RU", "UA"}     # Россия и Украина не берём в основной пул (решение владельца, Memory.md п.36)
 
 ALLOW_VLESS = True                    # False = vless не берётся совсем
 ALLOW_PLAIN_VLESS = False             # vless без Reality и без TLS не берётся
