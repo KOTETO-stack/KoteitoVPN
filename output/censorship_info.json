@@ -1,5 +1,5 @@
 {
- "updated_utc": "2026-12-14T06:52:54",
+ "updated_utc": "2026-12-14T07:45:07",
  "limits": {
   "SUBSCRIPTION_COUNT": 2,
   "MAX_SERVERS": 100,
@@ -148,9 +148,17 @@
   },
   "ranges": 10982,
   "addresses": 4151052,
-  "pool_total": 764,
-  "pool_flagged": 47,
+  "pool_total": 750,
+  "pool_flagged": 45,
   "flagged": [
+   {
+    "ip": "154.197.75.30",
+    "host": "154.197.75.30",
+    "port": 8880,
+    "country": "DE",
+    "asn": "AS209242",
+    "net_name": "Gerondata LTD"
+   },
    {
     "ip": "188.164.248.143",
     "host": "188.164.248.143",
@@ -168,6 +176,14 @@
     "net_name": "Softconstruct Limited"
    },
    {
+    "ip": "188.164.248.18",
+    "host": "188.164.248.18",
+    "port": 443,
+    "country": "NL",
+    "asn": "AS209242",
+    "net_name": "Webzilla B.V."
+   },
+   {
     "ip": "185.193.30.94",
     "host": "185.193.30.94",
     "port": 2095,
@@ -176,32 +192,8 @@
     "net_name": "F3 Markets N.V."
    },
    {
-    "ip": "154.197.75.30",
-    "host": "154.197.75.30",
-    "port": 8880,
-    "country": "DE",
-    "asn": "AS209242",
-    "net_name": "Gerondata LTD"
-   },
-   {
-    "ip": "172.235.51.71",
-    "host": "172.235.51.71",
-    "port": 443,
-    "country": "US",
-    "asn": "AS63949",
-    "net_name": "Linode"
-   },
-   {
     "ip": "151.101.129.242",
     "host": "151.101.129.242",
-    "port": 443,
-    "country": "US",
-    "asn": "AS54113",
-    "net_name": "Fastly, Inc."
-   },
-   {
-    "ip": "151.101.41.242",
-    "host": "ghosts-spasm.quick-cdn.net",
     "port": 443,
     "country": "US",
     "asn": "AS54113",
@@ -216,14 +208,6 @@
     "net_name": "Amazon.com, Inc."
    },
    {
-    "ip": "13.227.65.73",
-    "host": "13.227.65.73",
-    "port": 80,
-    "country": "US",
-    "asn": "AS16509",
-    "net_name": "Amazon.com, Inc."
-   },
-   {
     "ip": "13.227.65.33",
     "host": "13.227.65.33",
     "port": 80,
@@ -232,8 +216,16 @@
     "net_name": "Amazon.com, Inc."
    },
    {
-    "ip": "13.227.65.57",
-    "host": "13.227.65.57",
+    "ip": "185.95.231.156",
+    "host": "185.95.231.156",
+    "port": 443,
+    "country": "US",
+    "asn": "AS41745",
+    "net_name": "Baykov Ilya Sergeevich"
+   },
+   {
+    "ip": "13.227.65.73",
+    "host": "13.227.65.73",
     "port": 80,
     "country": "US",
     "asn": "AS16509",
@@ -248,28 +240,20 @@
     "net_name": "REGXA LLC"
    },
    {
-    "ip": "185.95.231.156",
-    "host": "185.95.231.156",
+    "ip": "13.227.65.57",
+    "host": "13.227.65.57",
+    "port": 80,
+    "country": "US",
+    "asn": "AS16509",
+    "net_name": "Amazon.com, Inc."
+   },
+   {
+    "ip": "172.235.51.71",
+    "host": "172.235.51.71",
     "port": 443,
     "country": "US",
-    "asn": "AS41745",
-    "net_name": "Baykov Ilya Sergeevich"
-   },
-   {
-    "ip": "144.31.159.104",
-    "host": "144.31.159.104",
-    "port": 443,
-    "country": "DE",
-    "asn": "AS202051",
-    "net_name": "NetGrid Host LTD"
-   },
-   {
-    "ip": "5.255.121.5",
-    "host": "5.255.121.5",
-    "port": 443,
-    "country": "NL",
-    "asn": "AS60404",
-    "net_name": "The Infrastructure Group B.V."
+    "asn": "AS63949",
+    "net_name": "Linode"
    },
    {
     "ip": "51.255.37.164",
@@ -280,8 +264,32 @@
     "net_name": "OVH SAS"
    },
    {
+    "ip": "5.255.121.5",
+    "host": "5.255.121.5",
+    "port": 443,
+    "country": "NL",
+    "asn": "AS60404",
+    "net_name": "The Infrastructure Group B.V."
+   },
+   {
     "ip": "93.123.85.230",
     "host": "93.123.85.230",
+    "port": 443,
+    "country": "DE",
+    "asn": "AS58212",
+    "net_name": "dataforest GmbH"
+   },
+   {
+    "ip": "82.118.19.153",
+    "host": "82.118.19.153",
+    "port": 443,
+    "country": "DE",
+    "asn": "AS21100",
+    "net_name": "ROUTE 95 LLC"
+   },
+   {
+    "ip": "153.56.231.73",
+    "host": "153.56.231.73",
     "port": 443,
     "country": "DE",
     "asn": "AS58212",
@@ -296,28 +304,20 @@
     "net_name": "Digital Hosting Provider LLC"
    },
    {
-    "ip": "82.118.19.153",
-    "host": "82.118.19.153",
+    "ip": "144.31.159.104",
+    "host": "144.31.159.104",
     "port": 443,
     "country": "DE",
-    "asn": "AS21100",
-    "net_name": "ROUTE 95 LLC"
+    "asn": "AS202051",
+    "net_name": "NetGrid Host LTD"
    },
    {
-    "ip": "91.238.123.35",
-    "host": "91.238.123.35",
-    "port": 443,
-    "country": "DE",
-    "asn": "AS58212",
-    "net_name": "dataforest GmbH"
-   },
-   {
-    "ip": "177.3.216.57",
-    "host": "177.3.216.57",
-    "port": 443,
-    "country": "DE",
-    "asn": "AS219337",
-    "net_name": "play2go.cloud - Cheap and reliable hosting"
+    "ip": "45.198.0.190",
+    "host": "45.198.0.190",
+    "port": 2224,
+    "country": "PL",
+    "asn": "AS197574",
+    "net_name": "ExpressHost LTD"
    },
    {
     "ip": "45.86.158.235",
@@ -328,52 +328,12 @@
     "net_name": "dataforest GmbH"
    },
    {
-    "ip": "185.178.208.167",
-    "host": "api.14887277.xyz",
-    "port": 443,
-    "country": "RU",
-    "asn": "AS57724",
-    "net_name": "DDOS-GUARD LTD"
-   },
-   {
-    "ip": "45.198.0.190",
-    "host": "45.198.0.190",
-    "port": 8443,
-    "country": "PL",
-    "asn": "AS197574",
-    "net_name": "ExpressHost LTD"
-   },
-   {
-    "ip": "67.159.17.117",
-    "host": "67.159.17.117",
-    "port": 443,
-    "country": "AT",
-    "asn": "AS30058",
-    "net_name": "FDCservers.net"
-   },
-   {
-    "ip": "153.56.231.73",
-    "host": "153.56.231.73",
+    "ip": "91.238.123.35",
+    "host": "91.238.123.35",
     "port": 443,
     "country": "DE",
     "asn": "AS58212",
     "net_name": "dataforest GmbH"
-   },
-   {
-    "ip": "82.118.16.189",
-    "host": "82.118.16.189",
-    "port": 443,
-    "country": "IT",
-    "asn": "AS21100",
-    "net_name": "Green Floid LLC"
-   },
-   {
-    "ip": "82.118.16.187",
-    "host": "82.118.16.187",
-    "port": 443,
-    "country": "IT",
-    "asn": "AS21100",
-    "net_name": "Green Floid LLC"
    },
    {
     "ip": "82.118.22.161",
@@ -384,12 +344,36 @@
     "net_name": "Green Floid LLC"
    },
    {
-    "ip": "91.215.153.162",
-    "host": "91.215.153.162",
+    "ip": "67.159.17.117",
+    "host": "67.159.17.117",
     "port": 443,
-    "country": "BG",
-    "asn": "AS59729",
-    "net_name": "Friendhosting LTD"
+    "country": "AT",
+    "asn": "AS30058",
+    "net_name": "FDCservers.net"
+   },
+   {
+    "ip": "82.118.16.187",
+    "host": "82.118.16.187",
+    "port": 443,
+    "country": "IT",
+    "asn": "AS21100",
+    "net_name": "Green Floid LLC"
+   },
+   {
+    "ip": "82.118.16.189",
+    "host": "82.118.16.189",
+    "port": 443,
+    "country": "IT",
+    "asn": "AS21100",
+    "net_name": "Green Floid LLC"
+   },
+   {
+    "ip": "94.183.234.245",
+    "host": "94.183.234.245",
+    "port": 443,
+    "country": "LV",
+    "asn": "AS56971",
+    "net_name": "CGI GLOBAL LIMITED"
    },
    {
     "ip": "195.123.226.21",
@@ -397,14 +381,6 @@
     "port": 443,
     "country": "BG",
     "asn": "AS59729",
-    "net_name": "Green Floid LLC"
-   },
-   {
-    "ip": "46.28.71.247",
-    "host": "46.28.71.247",
-    "port": 443,
-    "country": "ES",
-    "asn": "AS8254",
     "net_name": "Green Floid LLC"
    },
    {
@@ -424,6 +400,14 @@
     "net_name": "JSC TIMEWEB"
    },
    {
+    "ip": "91.215.153.162",
+    "host": "91.215.153.162",
+    "port": 443,
+    "country": "BG",
+    "asn": "AS59729",
+    "net_name": "Friendhosting LTD"
+   },
+   {
     "ip": "193.160.208.79",
     "host": "193.160.208.79",
     "port": 25566,
@@ -432,12 +416,20 @@
     "net_name": "Timeweb.Cloud LLC"
    },
    {
-    "ip": "94.183.234.245",
-    "host": "94.183.234.245",
+    "ip": "213.152.165.200",
+    "host": "213.152.165.200",
+    "port": 2095,
+    "country": "NL",
+    "asn": "AS49453",
+    "net_name": "Global Layer B.V."
+   },
+   {
+    "ip": "92.243.66.100",
+    "host": "92.243.66.100",
     "port": 443,
-    "country": "LV",
-    "asn": "AS56971",
-    "net_name": "CGI GLOBAL LIMITED"
+    "country": "RU",
+    "asn": "AS57169",
+    "net_name": "EDIS Infrastructure in Moscow"
    },
    {
     "ip": "179.254.166.6",
@@ -456,36 +448,28 @@
     "net_name": "Datacheap LLC"
    },
    {
-    "ip": "92.243.66.100",
-    "host": "92.243.66.100",
+    "ip": "185.178.208.167",
+    "host": "api.14887277.xyz",
     "port": 443,
     "country": "RU",
-    "asn": "AS57169",
-    "net_name": "EDIS Infrastructure in Moscow"
+    "asn": "AS57724",
+    "net_name": "DDOS-GUARD LTD"
    },
    {
-    "ip": "213.152.165.200",
-    "host": "213.152.165.200",
-    "port": 2095,
-    "country": "NL",
-    "asn": "AS49453",
-    "net_name": "Global Layer B.V."
+    "ip": "80.66.65.203",
+    "host": "80.66.65.203",
+    "port": 8443,
+    "country": "RU",
+    "asn": "AS213220",
+    "net_name": "Datacheap LLC"
    },
    {
-    "ip": "5.34.177.164",
-    "host": "5.34.177.164",
+    "ip": "38.180.38.137",
+    "host": "38.180.38.137",
     "port": 443,
-    "country": "SG",
-    "asn": "AS204957",
-    "net_name": "Green Floid LLC"
-   },
-   {
-    "ip": "150.95.109.109",
-    "host": "150.95.109.109",
-    "port": 2086,
-    "country": "VN",
-    "asn": "AS131392",
-    "net_name": "GMO-Z.com Runsystem Joint Stock Company"
+    "country": "KZ",
+    "asn": "AS58061",
+    "net_name": "3NT Solutions LLP"
    },
    {
     "ip": "38.180.207.237",
@@ -496,20 +480,20 @@
     "net_name": "3NT Solutions LLP"
    },
    {
+    "ip": "150.95.109.109",
+    "host": "150.95.109.109",
+    "port": 2086,
+    "country": "VN",
+    "asn": "AS131392",
+    "net_name": "GMO-Z.com Runsystem Joint Stock Company"
+   },
+   {
     "ip": "91.238.123.9",
     "host": "91.238.123.9",
     "port": 443,
     "country": "DE",
     "asn": "AS58212",
     "net_name": "dataforest GmbH"
-   },
-   {
-    "ip": "38.180.38.137",
-    "host": "38.180.38.137",
-    "port": 443,
-    "country": "KZ",
-    "asn": "AS58061",
-    "net_name": "3NT Solutions LLP"
    },
    {
     "ip": "144.31.5.100",
@@ -531,19 +515,28 @@
   "list_lines": 11646
  },
  "country_priority": {
-  "updated_utc": "2026-12-14T06:50:31",
+  "updated_utc": "2026-12-14T07:42:45",
   "rkn_ranges": 10982,
   "rkn_penalty_ms": 250,
   "tspu_asn_count": 10,
   "countries": {
-   "IL": {
-    "servers": 11,
+   "BR": {
+    "servers": 8,
     "probed": 6,
-    "probe_mean": 0.967,
+    "probe_mean": 1.0,
     "rkn_share": 0.0,
     "tspu_share": 0.0,
-    "quality": 0.98,
-    "bonus_ms": 15.1
+    "quality": 1.0,
+    "bonus_ms": 17.7
+   },
+   "IL": {
+    "servers": 8,
+    "probed": 8,
+    "probe_mean": 0.975,
+    "rkn_share": 0.0,
+    "tspu_share": 0.0,
+    "quality": 0.985,
+    "bonus_ms": 15.9
    },
    "EE": {
     "servers": 25,
@@ -552,34 +545,16 @@
     "rkn_share": 0.0,
     "tspu_share": 0.0,
     "quality": 0.975,
-    "bonus_ms": 14.5
-   },
-   "BR": {
-    "servers": 8,
-    "probed": 6,
-    "probe_mean": 0.9,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
-    "quality": 0.94,
-    "bonus_ms": 10.3
-   },
-   "RU": {
-    "servers": 15,
-    "probed": 13,
-    "probe_mean": 0.969,
-    "rkn_share": 0.333,
-    "tspu_share": 0.0,
-    "quality": 0.915,
-    "bonus_ms": 7.3
+    "bonus_ms": 14.7
    },
    "HK": {
-    "servers": 11,
+    "servers": 12,
     "probed": 7,
     "probe_mean": 0.886,
     "rkn_share": 0.0,
-    "tspu_share": 0.091,
-    "quality": 0.913,
-    "bonus_ms": 7.1
+    "tspu_share": 0.083,
+    "quality": 0.915,
+    "bonus_ms": 7.5
    },
    "AE": {
     "servers": 8,
@@ -587,26 +562,44 @@
     "probe_mean": 0.8,
     "rkn_share": 0.0,
     "tspu_share": 0.0,
-    "quality": 0.913,
-    "bonus_ms": 7.1
+    "quality": 0.912,
+    "bonus_ms": 7.2
+   },
+   "RU": {
+    "servers": 18,
+    "probed": 15,
+    "probe_mean": 0.947,
+    "rkn_share": 0.333,
+    "tspu_share": 0.0,
+    "quality": 0.901,
+    "bonus_ms": 5.9
    },
    "DE": {
-    "servers": 63,
-    "probed": 55,
-    "probe_mean": 0.898,
-    "rkn_share": 0.175,
-    "tspu_share": 0.095,
+    "servers": 61,
+    "probed": 52,
+    "probe_mean": 0.896,
+    "rkn_share": 0.164,
+    "tspu_share": 0.098,
     "quality": 0.885,
-    "bonus_ms": 3.7
+    "bonus_ms": 4.0
    },
    "NL": {
-    "servers": 55,
-    "probed": 47,
-    "probe_mean": 0.855,
-    "rkn_share": 0.091,
-    "tspu_share": 0.091,
-    "quality": 0.877,
-    "bonus_ms": 2.7
+    "servers": 54,
+    "probed": 45,
+    "probe_mean": 0.853,
+    "rkn_share": 0.111,
+    "tspu_share": 0.111,
+    "quality": 0.868,
+    "bonus_ms": 1.9
+   },
+   "MT": {
+    "servers": 1,
+    "probed": 1,
+    "probe_mean": 1.0,
+    "rkn_share": 0.0,
+    "tspu_share": 1.0,
+    "quality": null,
+    "bonus_ms": 0.0
    },
    "CR": {
     "servers": 3,
@@ -614,6 +607,15 @@
     "probe_mean": 1.0,
     "rkn_share": 0.0,
     "tspu_share": 1.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
+   "ES": {
+    "servers": 4,
+    "probed": 4,
+    "probe_mean": 0.7,
+    "rkn_share": 0.0,
+    "tspu_share": 0.25,
     "quality": null,
     "bonus_ms": 0.0
    },
@@ -635,57 +637,12 @@
     "quality": null,
     "bonus_ms": 0.0
    },
-   "ES": {
-    "servers": 4,
-    "probed": 4,
-    "probe_mean": 0.7,
-    "rkn_share": 0.25,
-    "tspu_share": 0.25,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "MT": {
-    "servers": 1,
-    "probed": 1,
-    "probe_mean": 1.0,
-    "rkn_share": 0.0,
-    "tspu_share": 1.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
    "CA": {
-    "servers": 3,
+    "servers": 4,
     "probed": 3,
     "probe_mean": 0.667,
-    "rkn_share": 0.333,
-    "tspu_share": 0.333,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "KR": {
-    "servers": 7,
-    "probed": 4,
-    "probe_mean": 0.85,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "AU": {
-    "servers": 3,
-    "probed": 3,
-    "probe_mean": 0.333,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "PT": {
-    "servers": 1,
-    "probed": 1,
-    "probe_mean": 0.8,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
+    "rkn_share": 0.25,
+    "tspu_share": 0.5,
     "quality": null,
     "bonus_ms": 0.0
    },
@@ -699,27 +656,18 @@
     "bonus_ms": 0.0
    },
    "UA": {
-    "servers": 2,
-    "probed": 2,
-    "probe_mean": 0.8,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "NZ": {
     "servers": 1,
     "probed": 1,
-    "probe_mean": 1.0,
+    "probe_mean": 0.6,
     "rkn_share": 0.0,
     "tspu_share": 0.0,
     "quality": null,
     "bonus_ms": 0.0
    },
-   "MO": {
+   "PT": {
     "servers": 1,
-    "probed": 0,
-    "probe_mean": null,
+    "probed": 1,
+    "probe_mean": 0.8,
     "rkn_share": 0.0,
     "tspu_share": 0.0,
     "quality": null,
@@ -743,19 +691,10 @@
     "quality": null,
     "bonus_ms": 0.0
    },
-   "IT": {
-    "servers": 2,
-    "probed": 2,
-    "probe_mean": 0.6,
-    "rkn_share": 1.0,
-    "tspu_share": 0.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
    "LV": {
     "servers": 3,
-    "probed": 3,
-    "probe_mean": 0.8,
+    "probed": 2,
+    "probe_mean": 0.7,
     "rkn_share": 0.333,
     "tspu_share": 0.0,
     "quality": null,
@@ -770,38 +709,11 @@
     "quality": null,
     "bonus_ms": 0.0
    },
-   "AL": {
-    "servers": 1,
-    "probed": 1,
-    "probe_mean": 0.8,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "RO": {
-    "servers": 1,
-    "probed": 0,
-    "probe_mean": null,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "MY": {
-    "servers": 1,
-    "probed": 1,
-    "probe_mean": 1.0,
-    "rkn_share": 0.0,
-    "tspu_share": 0.0,
-    "quality": null,
-    "bonus_ms": 0.0
-   },
-   "TW": {
-    "servers": 1,
-    "probed": 1,
-    "probe_mean": 1.0,
-    "rkn_share": 0.0,
+   "IT": {
+    "servers": 2,
+    "probed": 2,
+    "probe_mean": 0.6,
+    "rkn_share": 1.0,
     "tspu_share": 0.0,
     "quality": null,
     "bonus_ms": 0.0
@@ -810,6 +722,15 @@
     "servers": 5,
     "probed": 5,
     "probe_mean": 0.88,
+    "rkn_share": 0.0,
+    "tspu_share": 0.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
+   "RO": {
+    "servers": 1,
+    "probed": 1,
+    "probe_mean": 0.6,
     "rkn_share": 0.0,
     "tspu_share": 0.0,
     "quality": null,
@@ -824,11 +745,20 @@
     "quality": null,
     "bonus_ms": 0.0
    },
-   "VN": {
+   "KR": {
+    "servers": 7,
+    "probed": 4,
+    "probe_mean": 0.85,
+    "rkn_share": 0.0,
+    "tspu_share": 0.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
+   "NZ": {
     "servers": 1,
     "probed": 1,
-    "probe_mean": 0.8,
-    "rkn_share": 1.0,
+    "probe_mean": 1.0,
+    "rkn_share": 0.0,
     "tspu_share": 0.0,
     "quality": null,
     "bonus_ms": 0.0
@@ -842,10 +772,19 @@
     "quality": null,
     "bonus_ms": 0.0
    },
-   "IN": {
-    "servers": 4,
-    "probed": 4,
-    "probe_mean": 0.7,
+   "AU": {
+    "servers": 2,
+    "probed": 2,
+    "probe_mean": 0.3,
+    "rkn_share": 0.0,
+    "tspu_share": 0.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
+   "MO": {
+    "servers": 1,
+    "probed": 1,
+    "probe_mean": 1.0,
     "rkn_share": 0.0,
     "tspu_share": 0.0,
     "quality": null,
@@ -860,7 +799,34 @@
     "quality": null,
     "bonus_ms": 0.0
    },
+   "TW": {
+    "servers": 1,
+    "probed": 1,
+    "probe_mean": 1.0,
+    "rkn_share": 0.0,
+    "tspu_share": 0.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
    "SA": {
+    "servers": 1,
+    "probed": 1,
+    "probe_mean": 1.0,
+    "rkn_share": 0.0,
+    "tspu_share": 0.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
+   "IN": {
+    "servers": 3,
+    "probed": 3,
+    "probe_mean": 0.667,
+    "rkn_share": 0.0,
+    "tspu_share": 0.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
+   "MY": {
     "servers": 1,
     "probed": 1,
     "probe_mean": 1.0,
@@ -878,6 +844,24 @@
     "quality": null,
     "bonus_ms": 0.0
    },
+   "VN": {
+    "servers": 2,
+    "probed": 1,
+    "probe_mean": 0.8,
+    "rkn_share": 0.5,
+    "tspu_share": 0.0,
+    "quality": null,
+    "bonus_ms": 0.0
+   },
+   "SG": {
+    "servers": 20,
+    "probed": 18,
+    "probe_mean": 0.744,
+    "rkn_share": 0.0,
+    "tspu_share": 0.05,
+    "quality": 0.837,
+    "bonus_ms": -1.9
+   },
    "SE": {
     "servers": 15,
     "probed": 15,
@@ -885,34 +869,25 @@
     "rkn_share": 0.0,
     "tspu_share": 0.0,
     "quality": 0.832,
-    "bonus_ms": -2.7
-   },
-   "SG": {
-    "servers": 20,
-    "probed": 19,
-    "probe_mean": 0.737,
-    "rkn_share": 0.05,
-    "tspu_share": 0.05,
-    "quality": 0.822,
-    "bonus_ms": -3.9
+    "bonus_ms": -2.4
    },
    "PL": {
-    "servers": 25,
-    "probed": 18,
-    "probe_mean": 0.778,
-    "rkn_share": 0.2,
-    "tspu_share": 0.04,
-    "quality": 0.819,
-    "bonus_ms": -4.3
+    "servers": 22,
+    "probed": 15,
+    "probe_mean": 0.8,
+    "rkn_share": 0.227,
+    "tspu_share": 0.045,
+    "quality": 0.825,
+    "bonus_ms": -3.2
    },
    "US": {
-    "servers": 267,
-    "probed": 252,
-    "probe_mean": 0.925,
-    "rkn_share": 0.026,
-    "tspu_share": 0.685,
-    "quality": 0.813,
-    "bonus_ms": -5.0
+    "servers": 257,
+    "probed": 245,
+    "probe_mean": 0.926,
+    "rkn_share": 0.023,
+    "tspu_share": 0.704,
+    "quality": 0.81,
+    "bonus_ms": -5.1
    },
    "FR": {
     "servers": 16,
@@ -921,34 +896,34 @@
     "rkn_share": 0.062,
     "tspu_share": 0.312,
     "quality": 0.779,
-    "bonus_ms": -9.0
-   },
-   "JP": {
-    "servers": 27,
-    "probed": 24,
-    "probe_mean": 0.69,
-    "rkn_share": 0.0,
-    "tspu_share": 0.222,
-    "quality": 0.769,
-    "bonus_ms": -10.2
+    "bonus_ms": -8.7
    },
    "GB": {
-    "servers": 11,
+    "servers": 12,
     "probed": 11,
     "probe_mean": 0.818,
-    "rkn_share": 0.091,
-    "tspu_share": 0.545,
-    "quality": 0.764,
-    "bonus_ms": -10.9
+    "rkn_share": 0.083,
+    "tspu_share": 0.5,
+    "quality": 0.774,
+    "bonus_ms": -9.3
+   },
+   "JP": {
+    "servers": 26,
+    "probed": 23,
+    "probe_mean": 0.685,
+    "rkn_share": 0.0,
+    "tspu_share": 0.231,
+    "quality": 0.765,
+    "bonus_ms": -10.5
    },
    "FI": {
     "servers": 11,
     "probed": 10,
-    "probe_mean": 0.6,
+    "probe_mean": 0.56,
     "rkn_share": 0.0,
     "tspu_share": 0.182,
-    "quality": 0.724,
-    "bonus_ms": -15.7
+    "quality": 0.7,
+    "bonus_ms": -18.3
    }
   }
  },
@@ -956,60 +931,60 @@
   "country": "RU",
   "test_name": "web_connectivity",
   "pressure_percent": 32.5,
-  "measurements": 727205,
-  "anomaly": 204038,
-  "confirmed": 32286,
+  "measurements": 734813,
+  "anomaly": 206307,
+  "confirmed": 32670,
   "since": "2026-12-11",
   "until": "2026-12-15",
-  "updated_utc": "2026-12-14T06:50:18+00:00",
+  "updated_utc": "2026-12-14T07:42:27+00:00",
   "operators": [
    {
     "asn": "AS39028",
     "name": "ЭР-Телеком (Дом.ру)",
-    "measurements": 117417,
-    "anomaly": 12338,
-    "confirmed": 24884,
+    "measurements": 118615,
+    "anomaly": 12460,
+    "confirmed": 25136,
     "pressure": 31.7
    },
    {
     "asn": "AS12389",
     "name": "Ростелеком",
-    "measurements": 72155,
-    "anomaly": 24206,
+    "measurements": 72682,
+    "anomaly": 24426,
     "confirmed": 13,
     "pressure": 33.6
    },
    {
     "asn": "AS25513",
     "name": "МГТС",
-    "measurements": 30709,
-    "anomaly": 11467,
+    "measurements": 30930,
+    "anomaly": 11543,
     "confirmed": 52,
     "pressure": 37.5
    },
    {
     "asn": "AS42610",
     "name": "Ростелеком (NCNET)",
-    "measurements": 28510,
-    "anomaly": 8500,
+    "measurements": 28650,
+    "anomaly": 8583,
     "confirmed": 0,
-    "pressure": 29.8
+    "pressure": 30.0
    },
    {
     "asn": "AS8359",
     "name": "МТС",
-    "measurements": 22069,
-    "anomaly": 8671,
-    "confirmed": 91,
-    "pressure": 39.7
+    "measurements": 22285,
+    "anomaly": 8772,
+    "confirmed": 95,
+    "pressure": 39.8
    },
    {
     "asn": "AS8402",
     "name": "Билайн (Корбина)",
-    "measurements": 20872,
-    "anomaly": 7303,
-    "confirmed": 34,
-    "pressure": 35.2
+    "measurements": 21164,
+    "anomaly": 7432,
+    "confirmed": 35,
+    "pressure": 35.3
    },
    {
     "asn": "AS31200",
@@ -1022,49 +997,49 @@
    {
     "asn": "AS12714",
     "name": "MEGAFON-AS PJSC MegaFon",
-    "measurements": 17312,
-    "anomaly": 6392,
+    "measurements": 17612,
+    "anomaly": 6482,
     "confirmed": 5,
-    "pressure": 37.0
+    "pressure": 36.8
    },
    {
     "asn": "AS197078",
     "name": "Ярнет",
-    "measurements": 14898,
-    "anomaly": 2315,
+    "measurements": 15097,
+    "anomaly": 2339,
     "confirmed": 6,
-    "pressure": 15.6
+    "pressure": 15.5
    },
    {
     "asn": "AS34533",
     "name": "ESAMARA-AS JSC \"ER-Telecom Holding\"",
-    "measurements": 11801,
-    "anomaly": 1807,
-    "confirmed": 2261,
-    "pressure": 34.5
+    "measurements": 11879,
+    "anomaly": 1821,
+    "confirmed": 2285,
+    "pressure": 34.6
    },
    {
     "asn": "AS35807",
     "name": "SkyNet (СПб)",
-    "measurements": 10339,
-    "anomaly": 3418,
+    "measurements": 10439,
+    "anomaly": 3437,
     "confirmed": 0,
-    "pressure": 33.1
+    "pressure": 32.9
    },
    {
     "asn": "AS51659",
     "name": "ASBAXET LLC Baxet",
-    "measurements": 10003,
-    "anomaly": 486,
+    "measurements": 10067,
+    "anomaly": 487,
     "confirmed": 0,
-    "pressure": 4.9
+    "pressure": 4.8
    }
   ],
   "blocking_types": {
-   "http-failure": 143762,
-   "dns": 70559,
-   "tcp_ip": 18218,
-   "http-diff": 3057
+   "http-failure": 145420,
+   "dns": 71320,
+   "tcp_ip": 18391,
+   "http-diff": 3080
   },
   "asn_names": {
    "AS39028": "ЭР-Телеком (Дом.ру)",
@@ -1083,5 +1058,5 @@
    "AS34533": "ESAMARA-AS JSC \"ER-Telecom Holding\""
   }
  },
- "rkn_seen_count": 394
+ "rkn_seen_count": 396
 }
