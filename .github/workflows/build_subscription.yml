@@ -86,7 +86,8 @@ jobs:
           python scripts/build_subscription.py
           python scripts/site_check.py || echo "site_check: ошибка, проверка сайтов пропущена"
           python scripts/update_info.py || echo "update_info: ошибка, README не обновлён"
-          python scripts/build_ad_block_rules.py
+          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
+          if ! scripts/target/release/build_ad_block_rules; then python scripts/build_ad_block_rules.py; fi
           if ! scripts/target/release/build_status_page; then python scripts/build_status_page.py; fi
 
       - name: Commit updated subscription
