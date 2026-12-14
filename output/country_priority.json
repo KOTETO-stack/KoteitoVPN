@@ -1,27 +1,9 @@
 {
- "updated_utc": "2026-12-14T20:04:26",
+ "updated_utc": "2026-12-14T20:56:37",
  "rkn_ranges": 12238,
  "rkn_penalty_ms": 250,
  "tspu_asn_count": 10,
  "countries": {
-  "BR": {
-   "servers": 8,
-   "probed": 6,
-   "probe_mean": 1.0,
-   "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": 1.0,
-   "bonus_ms": 17.2
-  },
-  "IL": {
-   "servers": 9,
-   "probed": 7,
-   "probe_mean": 0.971,
-   "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": 0.983,
-   "bonus_ms": 15.2
-  },
   "SE": {
    "servers": 9,
    "probed": 9,
@@ -29,7 +11,7 @@
    "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": 0.933,
-   "bonus_ms": 9.2
+   "bonus_ms": 12.5
   },
   "HK": {
    "servers": 10,
@@ -38,43 +20,52 @@
    "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": 0.91,
-   "bonus_ms": 6.4
+   "bonus_ms": 9.7
   },
   "RU": {
-   "servers": 17,
-   "probed": 14,
-   "probe_mean": 0.957,
-   "rkn_share": 0.412,
+   "servers": 21,
+   "probed": 19,
+   "probe_mean": 0.968,
+   "rkn_share": 0.381,
    "tspu_share": 0.0,
-   "quality": 0.892,
-   "bonus_ms": 4.2
+   "quality": 0.905,
+   "bonus_ms": 9.1
   },
   "KZ": {
-   "servers": 12,
+   "servers": 13,
    "probed": 12,
    "probe_mean": 0.867,
-   "rkn_share": 0.167,
+   "rkn_share": 0.154,
    "tspu_share": 0.0,
-   "quality": 0.887,
-   "bonus_ms": 3.6
+   "quality": 0.889,
+   "bonus_ms": 7.2
   },
   "PL": {
-   "servers": 19,
-   "probed": 10,
-   "probe_mean": 0.92,
-   "rkn_share": 0.263,
-   "tspu_share": 0.105,
-   "quality": 0.878,
-   "bonus_ms": 2.6
+   "servers": 24,
+   "probed": 17,
+   "probe_mean": 0.882,
+   "rkn_share": 0.208,
+   "tspu_share": 0.083,
+   "quality": 0.871,
+   "bonus_ms": 5.0
   },
   "DE": {
    "servers": 52,
-   "probed": 45,
-   "probe_mean": 0.883,
-   "rkn_share": 0.173,
-   "tspu_share": 0.096,
-   "quality": 0.876,
-   "bonus_ms": 2.4
+   "probed": 42,
+   "probe_mean": 0.88,
+   "rkn_share": 0.192,
+   "tspu_share": 0.115,
+   "quality": 0.866,
+   "bonus_ms": 4.5
+  },
+  "SG": {
+   "servers": 18,
+   "probed": 15,
+   "probe_mean": 0.747,
+   "rkn_share": 0.0,
+   "tspu_share": 0.056,
+   "quality": 0.837,
+   "bonus_ms": 0.9
   },
   "CR": {
    "servers": 3,
@@ -103,37 +94,10 @@
    "quality": null,
    "bonus_ms": 0.0
   },
-  "KR": {
-   "servers": 6,
-   "probed": 3,
-   "probe_mean": 1.0,
-   "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": null,
-   "bonus_ms": 0.0
-  },
-  "NZ": {
-   "servers": 1,
-   "probed": 1,
-   "probe_mean": 0.8,
-   "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": null,
-   "bonus_ms": 0.0
-  },
-  "MY": {
-   "servers": 2,
-   "probed": 2,
-   "probe_mean": 1.0,
-   "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": null,
-   "bonus_ms": 0.0
-  },
   "EE": {
-   "servers": 7,
-   "probed": 7,
-   "probe_mean": 0.943,
+   "servers": 6,
+   "probed": 6,
+   "probe_mean": 0.933,
    "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": null,
@@ -148,20 +112,29 @@
    "quality": null,
    "bonus_ms": 0.0
   },
-  "CH": {
-   "servers": 3,
-   "probed": 3,
-   "probe_mean": 0.8,
+  "MY": {
+   "servers": 2,
+   "probed": 2,
+   "probe_mean": 1.0,
    "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": null,
    "bonus_ms": 0.0
   },
-  "IT": {
-   "servers": 2,
-   "probed": 2,
-   "probe_mean": 0.5,
-   "rkn_share": 1.0,
+  "IL": {
+   "servers": 6,
+   "probed": 6,
+   "probe_mean": 0.867,
+   "rkn_share": 0.0,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
+  "CH": {
+   "servers": 3,
+   "probed": 3,
+   "probe_mean": 0.8,
+   "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": null,
    "bonus_ms": 0.0
@@ -175,11 +148,20 @@
    "quality": null,
    "bonus_ms": 0.0
   },
-  "LV": {
+  "IT": {
    "servers": 2,
-   "probed": 1,
-   "probe_mean": 0.8,
-   "rkn_share": 0.0,
+   "probed": 2,
+   "probe_mean": 0.5,
+   "rkn_share": 1.0,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
+  "LV": {
+   "servers": 3,
+   "probed": 2,
+   "probe_mean": 0.6,
+   "rkn_share": 0.333,
    "tspu_share": 0.0,
    "quality": null,
    "bonus_ms": 0.0
@@ -189,6 +171,24 @@
    "probed": 2,
    "probe_mean": 0.9,
    "rkn_share": 0.5,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
+  "BR": {
+   "servers": 7,
+   "probed": 5,
+   "probe_mean": 1.0,
+   "rkn_share": 0.0,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
+  "MS": {
+   "servers": 1,
+   "probed": 1,
+   "probe_mean": 0.6,
+   "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": null,
    "bonus_ms": 0.0
@@ -205,35 +205,17 @@
   "NE": {
    "servers": 4,
    "probed": 4,
-   "probe_mean": 0.887,
-   "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": null,
-   "bonus_ms": 0.0
-  },
-  "MS": {
-   "servers": 1,
-   "probed": 1,
-   "probe_mean": 0.6,
+   "probe_mean": 0.85,
    "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": null,
    "bonus_ms": 0.0
   },
   "TR": {
-   "servers": 5,
-   "probed": 5,
-   "probe_mean": 0.96,
+   "servers": 4,
+   "probed": 4,
+   "probe_mean": 0.95,
    "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": null,
-   "bonus_ms": 0.0
-  },
-  "VN": {
-   "servers": 2,
-   "probed": 1,
-   "probe_mean": 0.8,
-   "rkn_share": 0.5,
    "tspu_share": 0.0,
    "quality": null,
    "bonus_ms": 0.0
@@ -251,15 +233,6 @@
    "servers": 1,
    "probed": 1,
    "probe_mean": 0.8,
-   "rkn_share": 0.0,
-   "tspu_share": 0.0,
-   "quality": null,
-   "bonus_ms": 0.0
-  },
-  "TW": {
-   "servers": 1,
-   "probed": 1,
-   "probe_mean": 1.0,
    "rkn_share": 0.0,
    "tspu_share": 0.0,
    "quality": null,
@@ -283,9 +256,18 @@
    "quality": null,
    "bonus_ms": 0.0
   },
-  "IN": {
-   "servers": 3,
+  "KR": {
+   "servers": 6,
    "probed": 3,
+   "probe_mean": 1.0,
+   "rkn_share": 0.0,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
+  "NZ": {
+   "servers": 1,
+   "probed": 1,
    "probe_mean": 0.8,
    "rkn_share": 0.0,
    "tspu_share": 0.0,
@@ -301,6 +283,33 @@
    "quality": null,
    "bonus_ms": 0.0
   },
+  "IN": {
+   "servers": 3,
+   "probed": 3,
+   "probe_mean": 0.8,
+   "rkn_share": 0.0,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
+  "TW": {
+   "servers": 1,
+   "probed": 1,
+   "probe_mean": 1.0,
+   "rkn_share": 0.0,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
+  "VN": {
+   "servers": 2,
+   "probed": 1,
+   "probe_mean": 0.8,
+   "rkn_share": 0.5,
+   "tspu_share": 0.0,
+   "quality": null,
+   "bonus_ms": 0.0
+  },
   "AM": {
    "servers": 1,
    "probed": 1,
@@ -311,7 +320,7 @@
    "bonus_ms": 0.0
   },
   "AE": {
-   "servers": 5,
+   "servers": 6,
    "probed": 0,
    "probe_mean": null,
    "rkn_share": 0.0,
@@ -319,77 +328,68 @@
    "quality": null,
    "bonus_ms": 0.0
   },
-  "SG": {
-   "servers": 18,
-   "probed": 15,
-   "probe_mean": 0.747,
-   "rkn_share": 0.0,
-   "tspu_share": 0.056,
-   "quality": 0.837,
-   "bonus_ms": -2.4
-  },
   "NL": {
-   "servers": 48,
-   "probed": 37,
-   "probe_mean": 0.789,
-   "rkn_share": 0.125,
-   "tspu_share": 0.104,
-   "quality": 0.828,
-   "bonus_ms": -3.5
+   "servers": 40,
+   "probed": 31,
+   "probe_mean": 0.794,
+   "rkn_share": 0.15,
+   "tspu_share": 0.125,
+   "quality": 0.821,
+   "bonus_ms": -0.9
   },
   "US": {
-   "servers": 234,
-   "probed": 216,
-   "probe_mean": 0.917,
+   "servers": 232,
+   "probed": 223,
+   "probe_mean": 0.916,
    "rkn_share": 0.047,
-   "tspu_share": 0.679,
-   "quality": 0.805,
-   "bonus_ms": -6.2
+   "tspu_share": 0.69,
+   "quality": 0.802,
+   "bonus_ms": -3.2
   },
   "JP": {
    "servers": 25,
    "probed": 22,
-   "probe_mean": 0.745,
+   "probe_mean": 0.748,
    "rkn_share": 0.0,
    "tspu_share": 0.24,
-   "quality": 0.799,
-   "bonus_ms": -6.9
+   "quality": 0.801,
+   "bonus_ms": -3.4
   },
   "CA": {
-   "servers": 15,
-   "probed": 14,
-   "probe_mean": 0.914,
-   "rkn_share": 0.067,
-   "tspu_share": 0.733,
-   "quality": 0.789,
-   "bonus_ms": -8.2
+   "servers": 13,
+   "probed": 13,
+   "probe_mean": 0.938,
+   "rkn_share": 0.0,
+   "tspu_share": 0.846,
+   "quality": 0.794,
+   "bonus_ms": -4.2
   },
   "FR": {
-   "servers": 14,
-   "probed": 14,
-   "probe_mean": 0.757,
-   "rkn_share": 0.071,
-   "tspu_share": 0.286,
-   "quality": 0.783,
-   "bonus_ms": -8.8
+   "servers": 16,
+   "probed": 15,
+   "probe_mean": 0.747,
+   "rkn_share": 0.125,
+   "tspu_share": 0.312,
+   "quality": 0.76,
+   "bonus_ms": -8.2
   },
   "GB": {
    "servers": 13,
-   "probed": 12,
-   "probe_mean": 0.767,
+   "probed": 13,
+   "probe_mean": 0.723,
    "rkn_share": 0.077,
-   "tspu_share": 0.385,
-   "quality": 0.768,
-   "bonus_ms": -10.7
+   "tspu_share": 0.462,
+   "quality": 0.726,
+   "bonus_ms": -12.3
   },
   "FI": {
-   "servers": 8,
+   "servers": 9,
    "probed": 7,
    "probe_mean": 0.543,
    "rkn_share": 0.0,
-   "tspu_share": 0.375,
-   "quality": 0.651,
-   "bonus_ms": -24.7
+   "tspu_share": 0.333,
+   "quality": 0.659,
+   "bonus_ms": -20.4
   }
  }
 }
