@@ -85,6 +85,7 @@ jobs:
       - name: Поставить в очередь продолжение цепочки
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           # ВАЖНО: GitHub теперь возвращает статус "pending" (а не только "queued") —
           # раньше проверка видела 0 и ставила дубли, которые взаимно отменялись в группе.
@@ -100,6 +101,7 @@ jobs:
       - name: "Часовые циклы: сборка + опрос бота"
         env:
           GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           LTE_BOT_TOKEN: ${{ secrets.LTE_BOT_TOKEN }}
           LTE_BOT_ALLOWED: ${{ secrets.LTE_BOT_ALLOWED || secrets.TELEGRAM_CHAT_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -208,6 +210,16 @@ jobs:
             fi
             echo "=== Цикл $i: сторож подписки ==="
             python3 scripts/watchdog.py || true
+            echo "=== Цикл $i: ИИ-доктор (разбор упавших запусков) ==="
+            # Самолечение по безопасной схеме: ИИ разбирает лог упавшего запуска и
+            # предлагает исправление в Telegram + output/ai_doctor/. Код сам не меняет.
+            python3 scripts/ai_doctor.py || true
+            git add output/ai_doctor 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -m "ai-doctor: разбор упавших запусков"
+              git pull --rebase || true
+              git push origin HEAD:main || true
+            fi
             echo "=== Цикл $i готов, сплю 20 минут ==="
             sleep 1200
           done
