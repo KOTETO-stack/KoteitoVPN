@@ -261,7 +261,13 @@ def handle_message(msg, known, reports, context, now_iso, counters):
     if text.startswith("/"):
         command = text.split()[0].split("@")[0].lower()
         if command == "/id":
-            reply(chat_id, "Твой id: %s" % sender_id)
+            # 1.4: /id остаётся открытым только для бутстрапа владельца (узнать свой id
+            # и попасть в ALLOWED_IDS), но отвечаем ТОЛЬКО в личке — в группах молчим,
+            # чтобы бот не раскрывал чужие id и не был источником шума.
+            if (msg.get("chat") or {}).get("type") == "private":
+                reply(chat_id, "Твой id: %s" % sender_id)
+            else:
+                counters["ignored"] += 1
             return
 
     if sender_id not in ALLOWED_IDS:
