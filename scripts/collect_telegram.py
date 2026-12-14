@@ -62,7 +62,7 @@ def load_channels():
     try:
         with open(CHANNELS_FILE, "r", encoding="utf-8") as f:
             names = [normalize_channel(ln) for ln in f]
-    except OSError:
+    except Exception:
         return []
     seen, result = set(), []
     for n in names:
@@ -90,8 +90,12 @@ def extract_configs(text):
     configs = []
     for m in URI_RE.finditer(text):
         uri = m.group(0).rstrip(TRAILING)
-        if VALID_RE.match(uri):
-            configs.append(uri)
+        if not VALID_RE.match(uri):
+            continue
+        pm = re.search(r":(\d{1,5})(?:[/?#]|$)", uri)
+        if not pm or not 1 <= int(pm.group(1)) <= 65535:
+            continue
+        configs.append(uri)
     return configs
 
 
@@ -108,7 +112,11 @@ def collect_channel(name, deadline):
         if time.time() > deadline:
             break
         url = "https://t.me/s/" + name + ("?before=%d" % before if before else "")
-        page = fetch(url)
+        try:
+            page = fetch(url)
+        except Exception as e:
+            print("    [skip] страница @%s -> %s (сохраняю уже собранные %d)" % (name, e, len(found)))
+            break
         pages += 1
         configs, ids = parse_page(page)
         found += configs
@@ -155,8 +163,11 @@ def main():
         return
 
     os.makedirs(os.path.dirname(OUT_FILE), exist_ok=True)
-    with open(OUT_FILE, "w", encoding="utf-8") as f:
+    # Атомарная запись: сначала tmp, затем rename — обрыв не оставит битый файл.
+    tmp = OUT_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    os.replace(tmp, OUT_FILE)
     print("Записано в %s" % OUT_FILE)
 
 

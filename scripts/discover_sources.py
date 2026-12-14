@@ -86,6 +86,15 @@ def extract_configs(text):
     decoded = cs.try_base64_decode(text)
     if decoded:
         found += cs.PROTO_RE.findall(decoded)
+    if not found:
+        # per-line base64: файл, где каждая строка — отдельная base64-подписка
+        for line in text.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            dec = cs.try_base64_decode(line)
+            if dec:
+                found += cs.PROTO_RE.findall(dec)
     return found
 
 
@@ -101,7 +110,7 @@ def main():
 
     try:
         for query in QUERIES:
-            api_url = ("https://api.github.com/search/code?q=%s&per_page=%d"
+            api_url = ("https://api.github.com/search/code?q=%s&per_page=%d&sort=indexed&order=desc"
                        % (urllib.parse.quote(query), FILES_PER_QUERY))
             try:
                 data = gh_get(api_url, token)

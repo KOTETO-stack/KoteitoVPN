@@ -20,10 +20,16 @@ OUT_FILE = os.path.join(os.path.dirname(__file__), "..", "dns_checked_configs.js
 RECOMMENDED_DOH = "https://dns.adguard-dns.com/dns-query"
 
 
+def _bad_ip(ip):
+    """IP, который не может быть публичным VPN-сервером."""
+    return (ip.is_private or ip.is_loopback or ip.is_link_local
+            or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
+
+
 def resolve_ip(host):
     try:
-        ip = ipaddress.ip_address(host)
-        return None if (ip.is_private or ip.is_loopback or ip.is_link_local) else host
+        ip = ipaddress.ip_address(str(host))
+        return None if _bad_ip(ip) else str(host)
     except ValueError:
         pass
     try:
@@ -31,7 +37,7 @@ def resolve_ip(host):
         for info in infos:
             ip_str = info[4][0]
             ip = ipaddress.ip_address(ip_str)
-            if not (ip.is_private or ip.is_loopback or ip.is_link_local):
+            if not _bad_ip(ip):
                 return ip_str
         return None
     except Exception:
@@ -39,12 +45,19 @@ def resolve_ip(host):
 
 
 def check(entry):
-    ip = resolve_ip(entry["host"])
-    if not ip:
+    """Битая запись не должна ронять весь прогон — только пропускаться."""
+    try:
+        if not isinstance(entry, dict) or not entry.get("host"):
+            return None
+        ip = resolve_ip(str(entry["host"]))
+        if not ip:
+            return None
+        entry["resolved_ip"] = ip
+        entry["remote_dns"] = RECOMMENDED_DOH
+        return entry
+    except Exception as e:
+        print(f"[skip] битая запись DNS-входа: {e}")
         return None
-    entry["resolved_ip"] = ip
-    entry["remote_dns"] = RECOMMENDED_DOH
-    return entry
 
 
 def main():
@@ -59,12 +72,22 @@ def main():
 
     print(f"DNS-проверка пройдена: {len(resolved)} из {len(configs)}")
 
-    resolved.sort(key=lambda e: e.get("ping_ms", 9999))
+    def _ping_ms(e):
+        try:
+            return float(e.get("ping_ms", 9999) or 9999)
+        except Exception:
+            return 9999.0
+
+    resolved.sort(key=_ping_ms)
     seen_ip_port = set()
     results = []
     duplicates_removed = 0
     for entry in resolved:
-        key = (entry["resolved_ip"], entry["port"])
+        try:
+            port = int(entry.get("port"))
+        except Exception:
+            port = -1
+        key = (entry["resolved_ip"], port)
         if key in seen_ip_port:
             duplicates_removed += 1
             continue
@@ -74,8 +97,11 @@ def main():
     if duplicates_removed:
         print(f"Убрано дублей по реальному IP: {duplicates_removed}")
 
-    with open(OUT_FILE, "w", encoding="utf-8") as f:
+    # Атомарная запись: сначала tmp, затем rename — обрыв не оставит битый JSON.
+    tmp = OUT_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, OUT_FILE)
 
 
 if __name__ == "__main__":
