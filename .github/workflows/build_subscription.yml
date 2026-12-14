@@ -32,19 +32,6 @@ jobs:
         id: cdate
         run: echo "d=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
-      - name: Rust helpers cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            scripts/target
-            ~/.cargo
-          key: koteito-rs-${{ runner.os }}-${{ hashFiles('scripts/Cargo.lock') }}
-          restore-keys: |
-            koteito-rs-${{ runner.os }}-
-
-      - name: Build Rust helpers
-        run: cargo build --release --manifest-path scripts/Cargo.toml --bins
-
       - name: Restore signal lists cache
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
@@ -73,23 +60,19 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
-          if ! scripts/target/release/raw_to_json; then python scripts/raw_to_json.py; fi
-          if ! scripts/target/release/filter_clean; then python scripts/filter_clean.py; fi
+          python scripts/raw_to_json.py
+          python scripts/filter_clean.py
           python scripts/ping_test.py
-          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
-          if ! scripts/target/release/dns_test; then python scripts/dns_test.py; fi
-          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
-          if ! scripts/target/release/geo_flag; then python scripts/geo_flag.py; fi
-          if ! scripts/target/release/xray_mask; then python scripts/xray_mask.py; fi
+          python scripts/dns_test.py
+          python scripts/geo_flag.py
+          python scripts/xray_mask.py
           python scripts/ooni_censorship_index.py
           python scripts/risk_model.py || echo "risk_model: ошибка, оценка риска пропущена"
           python scripts/build_subscription.py
           python scripts/site_check.py || echo "site_check: ошибка, проверка сайтов пропущена"
           python scripts/update_info.py || echo "update_info: ошибка, README не обновлён"
-          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
-          if ! scripts/target/release/build_ad_block_rules; then python scripts/build_ad_block_rules.py; fi
-          if ! scripts/target/release/build_status_page; then python scripts/build_status_page.py; fi
+          python scripts/build_ad_block_rules.py
+          python scripts/build_status_page.py
 
       - name: Commit updated subscription
         run: |
