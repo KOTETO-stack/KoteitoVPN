@@ -31,6 +31,7 @@ import random
 import re
 import sys
 import concurrent.futures as cf
+import urllib.parse
 import urllib.request
 
 SOURCES_FILE = os.path.join(os.path.dirname(__file__), "..", "sources.txt")
@@ -46,6 +47,16 @@ UA = "Mozilla/5.0 (KoteitoVPN-collector)"
 
 MAX_PER_SOURCE = 3000
 MAX_TOTAL_CANDIDATES = 25000
+MAX_BYTES = 2_000_000   # больше этого источник не читаем (защита от гигантских файлов)
+
+
+def mask_url(url):
+    """URL без учётных данных и query (там могут быть токены) — для печати в лог."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        return urllib.parse.urlunsplit((u.scheme, u.netloc.rsplit("@", 1)[-1], u.path, "", ""))
+    except Exception:
+        return "<url>"
 
 
 def load_sources():
@@ -68,6 +79,8 @@ def try_base64_decode(text):
         for pad in range(0, 4):
             try:
                 candidate = stripped + ("=" * pad)
+                # urlsafe-вариант base64 (-_ вместо +/) приводим к обычному
+                candidate = candidate.replace("-", "+").replace("_", "/")
                 decoded = base64.b64decode(candidate, validate=False).decode("utf-8", errors="ignore")
                 if "://" in decoded:
                     return decoded
@@ -80,10 +93,16 @@ def host_port_key(raw):
     """Извлекает (host, port) из ссылки для дедупликации. Если не удалось
     распарсить — возвращает саму строку целиком, чтобы такая запись не
     склеилась ни с чем по ошибке."""
-    m = BRACKET_HOST_PORT_RE.search(raw)
-    if not m:
-        m = HOST_PORT_RE.search(raw)
-    if m:
+    # multi-@ (логин@пароль@host:port): берём хвост после ПОСЛЕДНЕГО @.
+    # Старый HOST_PORT_RE с [^@/]* на таких ссылках не совпадал вообще —
+    # дубли не склеивались и один сервер попадал в пул несколько раз.
+    tail = raw.split("://", 1)[-1] if "://" in raw else raw
+    tail = tail.rsplit("@", 1)[-1]
+    m = re.match(r"^\[([0-9a-fA-F:.]+)\]:(\d{1,5})(?:[/?#]|$)", tail)
+    if m and 1 <= int(m.group(2)) <= 65535:
+        return (m.group(1).lower(), m.group(2))
+    m = re.match(r"^([^:/?#\s@\[\]]+):(\d{1,5})(?:[/?#]|$)", tail)
+    if m and 1 <= int(m.group(2)) <= 65535:
         return (m.group(1).lower(), m.group(2))
     return (raw,)
 
@@ -94,8 +113,18 @@ def fetch_one(url):
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
             raw = resp.read().decode("utf-8", errors="ignore")
     except Exception as e:
-        print(f"[skip] {url} -> {e}", file=sys.stderr)
+        print(f"[skip] {mask_url(url)} -> {e}", file=sys.stderr)
         return []
+
+    try:
+        raw_bytes = resp.read(MAX_BYTES + 1)
+    except Exception as e:
+        print(f"[skip] {mask_url(url)} -> {e}", file=sys.stderr)
+        return []
+    if len(raw_bytes) > MAX_BYTES:
+        print(f"[skip] {mask_url(url)} -> источник слишком большой (>{MAX_BYTES} байт)", file=sys.stderr)
+        return []
+    raw = raw_bytes.decode("utf-8", errors="ignore")
 
     configs = PROTO_RE.findall(raw)
 
@@ -156,8 +185,11 @@ def main():
 
     unique = sorted(unique)
 
-    with open(OUT_FILE, "w", encoding="utf-8") as f:
+    # Атомарная запись: сначала tmp, затем rename — обрыв не оставит битый JSON.
+    tmp = OUT_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(unique, f, ensure_ascii=False, indent=0)
+    os.replace(tmp, OUT_FILE)
 
 
 if __name__ == "__main__":

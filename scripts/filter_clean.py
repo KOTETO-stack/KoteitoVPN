@@ -28,6 +28,7 @@ filter_clean.py
 import json
 import os
 import re
+import sys
 import urllib.parse
 
 IN_FILE = os.path.join(os.path.dirname(__file__), "..", "raw_configs.json")
@@ -87,10 +88,13 @@ def parse_config(raw):
         if not m:
             return None
         host, port = m.group(1), int(m.group(2))
+        if not 1 <= port <= 65535:
+            return None
 
-        params = dict(urllib.parse.parse_qsl(query_part))
+        # ключи query нормализуем в lowercase: allowInsecure/ALLOWINSECURE/allowinsecure
+        params = {k.lower(): v for k, v in urllib.parse.parse_qsl(query_part)}
         is_reality = params.get("security", "").lower() == "reality"
-        insecure = params.get("allowInsecure", params.get("insecure", "")).lower() in ("1", "true")
+        insecure = params.get("allowinsecure", params.get("insecure", "")).lower() in ("1", "true")
 
         return {
             "proto": "hysteria2" if proto == "hy2" else proto,
@@ -127,8 +131,15 @@ def classify(entry):
 
 
 def main():
-    with open(IN_FILE, "r", encoding="utf-8") as f:
-        raw_list = json.load(f)
+    try:
+        with open(IN_FILE, "r", encoding="utf-8") as f:
+            raw_list = json.load(f)
+    except Exception as e:
+        print(f"raw_configs.json повреждён или не читается ({e}) — НЕ перезаписываю clean_configs.json, выхожу.")
+        sys.exit(1)
+    if not isinstance(raw_list, list):
+        print("raw_configs.json неожиданного типа (не список) — НЕ перезаписываю clean_configs.json, выхожу.")
+        sys.exit(1)
 
     parsed = []
     for raw in raw_list:
@@ -147,7 +158,7 @@ def main():
     seen = set()
     unique = []
     for e in parsed:
-        key = (e["host"], e["port"])
+        key = (e["host"].lower().strip("."), e["port"])
         if key in seen:
             continue
         seen.add(key)
@@ -160,8 +171,11 @@ def main():
     print(f"Для ИИ-подписки (WARP/Tor/onion/1.1.1.1/insecure): {ai_count}")
     print(f"Исправлено адресов с несколькими «@»: {STATS['fixed_at']}; убрано как мусор: {STATS['bad']}")
 
-    with open(OUT_FILE, "w", encoding="utf-8") as f:
+    # Атомарная запись: сначала tmp, затем rename — обрыв не оставит битый JSON.
+    tmp = OUT_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(unique, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, OUT_FILE)
 
 
 if __name__ == "__main__":
