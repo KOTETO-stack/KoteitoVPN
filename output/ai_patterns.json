@@ -1,13 +1,13 @@
 {
- "updated": 1797231194,
+ "updated": 1797234338,
  "fingerprint": "f529cc8b3d8cfdc2",
- "trend": "проверено: 684 (+11), заблокировано: 50 (-2); список плохих сетей не изменился",
+ "trend": "проверено: 683 (-1), заблокировано: 50 (+0); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 10982,
-  "rkn_pool_flagged": 48,
+  "rkn_pool_flagged": 46,
   "tspu_pool_flagged": 224,
   "site_checked": 220,
-  "site_deep_blocked": 104,
+  "site_deep_blocked": 116,
   "owner_reports": 0
  },
  "blocked_keys": [
@@ -62,7 +62,7 @@
   "news.cityguide.site:443",
   "pl5.starmy.store:443"
  ],
- "checked": 684,
+ "checked": 683,
  "blocked": 50,
  "bad_asns": [],
  "bad_ports": [],
@@ -70,5 +70,6 @@
  "summary": "Nаблюдается стабилизация количества заблокированных серверов, при этом список плохих сетей не изменился. Количество серверов в реестре РКН и пулах под ТСПУ продолжает колебаться. Количество серверов с полностью недоступными сайтами остается относительно высоким после значительного роста.",
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "medium",
- "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+ "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+ "ai_updated": 1797234348
 }
