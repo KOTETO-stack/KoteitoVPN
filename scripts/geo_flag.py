@@ -30,6 +30,9 @@ HTTPS_SLEEP_EVERY = 20          # пауза каждые N одиночных H
 HTTPS_SLEEP_SEC = 1
 GEO_KEYS = ("countryCode", "country", "city", "as", "asname", "isp", "hosting")
 EXCLUDED_COUNTRY_CODES = {"UA"}
+GEO_TTL_DAYS = 30                # кэш гео старше этого — перезапрашиваем
+# ВАЖНО: batch-эндпоинт ip-api.com работает только по HTTP (HTTPS — платный).
+# Это fallback для серверов, которым не ответил HTTPS ipwho.is; через него идут только IP.
 
 # ---------- русские названия ----------
 # Города, которые гео-сервис отдаёт латиницей. Ключ: название в нижнем регистре.
@@ -198,15 +201,24 @@ def flag_emoji(country_code: str) -> str:
     return "".join(chr(ord(c) - ord("A") + 0x1F1E6) for c in cc)
 
 
+def _bad_ip(ip):
+    """Приватный/локальный/служебный IP не может быть VPN-сервером."""
+    return (ip.is_private or ip.is_loopback or ip.is_link_local
+            or ip.is_reserved or ip.is_multicast or ip.is_unspecified)
+
+
 def resolve_ip(host):
     try:
-        ipaddress.ip_address(host)
-        return host
+        ip = ipaddress.ip_address(str(host))
+        return None if _bad_ip(ip) else str(host)
     except ValueError:
-        try:
-            return socket.gethostbyname(host)
-        except Exception:
-            return None
+        pass
+    try:
+        r = socket.gethostbyname(host)
+        ip = ipaddress.ip_address(r)
+        return None if _bad_ip(ip) else r
+    except Exception:
+        return None
 
 
 def geo_lookup_batch(ips):
@@ -270,6 +282,15 @@ def cached_geo(cache, host, ip):
     e = cache.get(host)
     if not isinstance(e, dict) or e.get("ip") != ip:
         return None
+    ts = e.get("ts")
+    if ts is not None:
+        # TTL только для записей с меткой времени; старые записи без ts не выбрасываем
+        # (иначе первый прогон после обновления перезапросит весь кэш разом).
+        try:
+            if (time.time() - float(ts)) / 86400.0 > GEO_TTL_DAYS:
+                return None
+        except Exception:
+            pass
     g = e.get("geo")
     if isinstance(g, dict) and g.get("countryCode"):
         return g
@@ -277,7 +298,7 @@ def cached_geo(cache, host, ip):
 
 
 def apply_geo(entry, g):
-    cc = g.get("countryCode", "")
+    cc = str(g.get("countryCode", "") or "").upper()
     entry["country_ru"] = russian_country(cc, g.get("country", ""))
     entry["city_ru"] = russian_city(g.get("city") or "")
     entry["flag"] = flag_emoji(cc)
@@ -299,6 +320,7 @@ def store_geo(cache, entry, g):
     nf = net_fields(g)
     cache[host] = {
         "ip": entry["_ip"],
+        "ts": time.time(),
         "asn": nf["asn"],
         "name": nf["name"],
         "isp": nf["isp"],
@@ -312,7 +334,9 @@ def main():
         configs = json.load(f)
 
     for c in configs:
-        c["_ip"] = resolve_ip(c["host"])
+        # Если dns_test уже резолвил адрес — используем готовый IP, не дёргаем DNS повторно.
+        ip = c.get("resolved_ip") if isinstance(c, dict) else None
+        c["_ip"] = ip or resolve_ip(c.get("host", ""))
 
     resolvable = [c for c in configs if c["_ip"]]
     print(f"Резолвится в IP: {len(resolvable)} из {len(configs)}")
@@ -326,7 +350,7 @@ def main():
         if g:
             # Фикс владельца (Memory.md п.36): UA-исключение ВЕЗДЕ. Раньше кэш-путь
             # пропускал Украину: страна известна из кэша, но проверка была только в batch.
-            if g.get("countryCode") in EXCLUDED_COUNTRY_CODES:
+            if str(g.get("countryCode") or "").upper() in EXCLUDED_COUNTRY_CODES:
                 continue
             apply_geo(c, g)
             results.append(c)
@@ -337,11 +361,13 @@ def main():
     failed = []
     for i, c in enumerate(pending):
         g = geo_lookup_https(c["_ip"])
-        if g and g.get("countryCode") in EXCLUDED_COUNTRY_CODES:
+        cc_https = str((g or {}).get("countryCode") or "").upper()
+        if cc_https in EXCLUDED_COUNTRY_CODES:
             # Фикс владельца (Memory.md п.36): UA-исключение в HTTPS-пути (ipwho.is) —
             # главный источник утечки: страна определена, но сервер проходил дальше.
             continue
-        if g:
+        if g and cc_https:
+            # Без countryCode сервер в результаты не идёт (пустой cc — не bypass исключения).
             apply_geo(c, g)
             store_geo(cache, c, g)
             results.append(c)
@@ -358,13 +384,16 @@ def main():
         except Exception as e:
             print(f"[geo batch error] {e} -> fallback")
             geo = [geo_lookup_https(ip) for ip in ips]
+        if not isinstance(geo, list):
+            print("[geo batch error] неожиданный формат ответа batch -> fallback")
+            geo = [geo_lookup_https(ip) for ip in ips]
 
         for entry, g in zip(batch, geo):
             if not g or g.get("status") != "success":
                 g = geo_lookup_https(entry["_ip"])
                 if not g:
                     continue
-            cc = g.get("countryCode", "")
+            cc = str(g.get("countryCode", "") or "").upper()
             if not cc or cc in EXCLUDED_COUNTRY_CODES:
                 continue
             apply_geo(entry, g)
@@ -385,8 +414,10 @@ def main():
     info = cache
     try:
         os.makedirs(os.path.dirname(ASN_FILE), exist_ok=True)
-        with open(ASN_FILE, "w", encoding="utf-8") as f:
+        tmp = ASN_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(info, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ASN_FILE)
     except OSError as e:
         print(f"[asn] файл не записан: {e}")
 
@@ -397,8 +428,10 @@ def main():
     for (asn, name), n in cnt.most_common(15):
         print(f"  {asn} {name}: {n}")
 
-    with open(OUT_FILE, "w", encoding="utf-8") as f:
+    tmp = OUT_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(results, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, OUT_FILE)
 
 
 if __name__ == "__main__":

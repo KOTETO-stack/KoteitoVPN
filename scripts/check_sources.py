@@ -20,7 +20,7 @@ sources.txt могли бы месяцами висеть ссылки, кото
     "total": 217,
     "alive": 200,          # отдали хотя бы MIN_CONFIGS конфигов
     "weak": 5,             # ответили, но конфигов меньше MIN_CONFIGS
-    "dead": 12,            # не ответили вообще (ошибка сети / 404)
+    "dead": 12,            # не ответили (ошибка сети / 404) или ответили без единого конфига
     "sources": { url: {"status": "ok|weak|dead", "configs": N, "error": "..."} }
   }
 """
@@ -32,6 +32,7 @@ import json
 import os
 import re
 import sys
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
@@ -46,6 +47,16 @@ UA = "Mozilla/5.0 (KoteitoVPN-source-health)"
 MAX_WORKERS = 20
 MIN_CONFIGS = 1                    # меньше — считаем источник "слабым"
 REPORT_MAX_DEAD = 60               # сколько мёртвых печатать в лог (не раздувать лог)
+MAX_BYTES = 2_000_000               # больше этого источник не читаем
+
+
+def mask_url(url):
+    """URL без учётных данных и query (там могут быть токены) — для отчёта и лога."""
+    try:
+        u = urllib.parse.urlsplit(url)
+        return urllib.parse.urlunsplit((u.scheme, u.netloc.rsplit("@", 1)[-1], u.path, "", ""))
+    except Exception:
+        return "<url>"
 
 # Те же схемы, что понимает сборщик (сверялись с collect_sources.py).
 PROTO_RE = re.compile(
@@ -77,7 +88,8 @@ def try_base64_decode(text):
     if re.fullmatch(r"[A-Za-z0-9+/=_-]+", stripped):
         for pad in range(0, 4):
             try:
-                decoded = base64.b64decode(stripped + ("=" * pad), validate=False)
+                candidate = (stripped + ("=" * pad)).replace("-", "+").replace("_", "/")
+                decoded = base64.b64decode(candidate, validate=False)
                 decoded = decoded.decode("utf-8", errors="ignore")
                 if "://" in decoded:
                     return decoded
@@ -108,15 +120,19 @@ def check_one(url):
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            raw = resp.read().decode("utf-8", errors="ignore")
+            raw_bytes = resp.read(MAX_BYTES + 1)
     except Exception as e:
         return (url, "dead", 0, str(e)[:200])
+    if len(raw_bytes) > MAX_BYTES:
+        return (url, "dead", 0, "источник слишком большой")
+    raw = raw_bytes.decode("utf-8", errors="ignore")
     n = count_configs(raw)
     if n >= WEAK_CONFIGS:
         return (url, "ok", n, "")
     if n >= MIN_CONFIGS:
         return (url, "weak", n, "мало конфигов")
-    return (url, "weak", 0, "ответил, но конфигов нет")
+    # ответили, но ни одного конфига — источник фактически мёртв
+    return (url, "dead", 0, "ответил, но конфигов нет")
 
 
 def main():
@@ -160,12 +176,12 @@ def main():
         lines.append(f"== Слабые ({len(weak)}) ==")
         for url in weak:
             n = sources[url]["configs"]
-            lines.append(f"  [{n} конф.] {url}")
+            lines.append(f"  [{n} конф.] {mask_url(url)}")
         lines.append("")
     if dead:
         lines.append(f"== Мёртвые ({len(dead)}) ==")
         for url in dead:
-            lines.append(f"  [{sources[url].get('error', '')}] {url}")
+            lines.append(f"  [{sources[url].get('error', '')}] {mask_url(url)}")
     with io.open(OUT_TXT, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
@@ -174,7 +190,7 @@ def main():
         shown = dead[:REPORT_MAX_DEAD]
         print("МЁРТВЫЕ ИСТОЧНИКИ (нужно удалить или заменить в sources.txt):")
         for url in shown:
-            print(f"  [x] {url}")
+            print(f"  [x] {mask_url(url)}")
         if len(dead) > len(shown):
             print(f"  ... и ещё {len(dead) - len(shown)} (полный список в output/source_health.txt)")
     print(f"Отчёт: {OUT_JSON}")
@@ -184,4 +200,9 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:
+        # Контракт: проверка источников никогда не должна ломать сборку.
+        print(f"check_sources: непредвиденная ошибка ({e}) — выхожу с кодом 0.")
+        sys.exit(0)
