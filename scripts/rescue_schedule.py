@@ -48,9 +48,13 @@ def raw_age_hours():
             cwd=ROOT, capture_output=True, text=True, timeout=30,
         )
         out = res.stdout.strip()
-        if not out:
-            return None
-        return (time.time() - int(out)) / 3600.0
+        if out:
+            return (time.time() - int(out)) / 3600.0
+    except Exception:
+        pass
+    # Fallback: shallow clone (fetch-depth: 1) не даёт git log — берём mtime файла
+    try:
+        return (time.time() - os.path.getmtime(os.path.join(ROOT, RAW_FILE))) / 3600.0
     except Exception:
         return None
 

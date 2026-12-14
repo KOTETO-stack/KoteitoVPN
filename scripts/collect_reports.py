@@ -349,6 +349,11 @@ def main():
     max_id = last_id
 
     for update in updates:
+        # Одно «ядовитое» update (не dict / битые поля / падение обработки)
+        # не должно валить весь прогон и зацикливать очередь на этом же батче.
+        if not isinstance(update, dict):
+            counters["ignored"] += 1
+            continue
         update_id = update.get("update_id", 0)
         if isinstance(update_id, int):
             max_id = max(max_id, update_id)
@@ -356,10 +361,14 @@ def main():
                 counters["duplicates"] += 1
                 continue
             seen.append(update_id)
-        msg = update.get("message")
-        if not msg:
+        msg = update.get("message") or update.get("edited_message")
+        if not isinstance(msg, dict) or not msg:
             continue
-        handle_message(msg, known, reports, context, now_iso, counters)
+        try:
+            handle_message(msg, known, reports, context, now_iso, counters)
+        except Exception as e:
+            print("Пропущен битый update %s: %s" % (update_id, e))
+            counters["ignored"] += 1
 
     save_json(REPORTS_FILE, reports)
     save_json(OFFSET_FILE, {"last_update_id": max_id, "seen": seen[-SEEN_LIMIT:]})
