@@ -34,7 +34,7 @@ const DEFAULT_REPO = "KOTETO-stack/KoteitoVPN";
 const DEFAULT_WORKFLOW = "lte_bot.yml";
 
 function config(env) {
-  return {
+  const cfg = {
     token: env.LTE_BOT_TOKEN || env.TELEGRAM_BOT_TOKEN || env.BOT_TOKEN || "",
     gh: env.GITHUB_TOKEN || env.GH_TOKEN || env.GH_PAT || "",
     allowed: (env.LTE_BOT_ALLOWED || env.TELEGRAM_CHAT_ID || "")
@@ -44,6 +44,13 @@ function config(env) {
     repo: env.GITHUB_REPO || DEFAULT_REPO,
     workflow: env.GITHUB_WORKFLOW || DEFAULT_WORKFLOW,
   };
+  // 1.5: fallback на общий TELEGRAM_BOT_TOKEN оставлен специально (чтобы бот
+  // владельца не молчал, если LTE_BOT_TOKEN не заведён в воркере), но Kilo верно
+  // заметил, что такой fallback надо делать заметным. Значение токена НЕ печатаем.
+  if (!env.LTE_BOT_TOKEN && cfg.token) {
+    console.warn("LTE_BOT_TOKEN не задан — используется fallback-токен (TELEGRAM_BOT_TOKEN/BOT_TOKEN)");
+  }
+  return cfg;
 }
 
 function tgUrl(token, method) {
