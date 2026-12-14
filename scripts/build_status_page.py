@@ -12,6 +12,7 @@ Settings -> Pages -> Source: Deploy from a branch -> Branch: main /docs.
 Дальше обновляется сама вместе с подпиской, никаких лишних действий не нужно.
 """
 import collections
+import html
 import datetime
 import json
 import os
@@ -34,15 +35,20 @@ def read_stats():
 
     proto_counts = collections.Counter()
     country_counts = collections.Counter()
+    total = 0
     for line in lines:
         proto = line.split("://", 1)[0].lower()
+        # 3.2: total считаем только по строкам с валидной схемой (буквы/цифры до ://)
+        if not proto or not proto.replace("-", "").replace("+", "").replace(".", "").isalnum():
+            continue
+        total += 1
         proto_counts[proto] += 1
         if "#" in line:
             remark = urllib.parse.unquote(line.split("#", 1)[1])
             country = remark.split(" ")[0] if remark else "?"
             country_counts[country] += 1
 
-    return len(lines), dict(proto_counts), dict(country_counts.most_common(8))
+    return total, dict(proto_counts), dict(country_counts.most_common(8))
 
 
 def update_history(total):
@@ -50,18 +56,29 @@ def update_history(total):
     if os.path.exists(HISTORY_FILE):
         try:
             with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                history = json.load(f)
+                loaded = json.load(f)
+            # 3.2: битая история (не список / битые записи) не роняет генерацию
+            if isinstance(loaded, list):
+                history = [h for h in loaded
+                           if isinstance(h, dict) and isinstance(h.get("total"), (int, float))
+                           and not isinstance(h.get("total"), bool)]
         except Exception:
             history = []
 
-    history.append({
-        "time": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC"),
-        "total": total,
-    })
+    now = datetime.datetime.now(datetime.timezone.utc)
+    hour_key = now.strftime("%Y-%m-%d %H")
+    if history and str(history[-1].get("time", "")).startswith(hour_key):
+        # 3.2: дедуп — одна точка на час (перезаписываем последнюю, а не дублируем)
+        history[-1] = {"time": now.strftime("%Y-%m-%d %H:%M UTC"), "total": total}
+    else:
+        history.append({"time": now.strftime("%Y-%m-%d %H:%M UTC"), "total": total})
     history = history[-MAX_HISTORY_POINTS:]
 
-    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+    # атомарная запись (tmp + os.replace)
+    tmp = HISTORY_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(history, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, HISTORY_FILE)
 
     return history
 
@@ -69,7 +86,9 @@ def update_history(total):
 def render_sparkline(history):
     if not history:
         return ""
-    values = [h["total"] for h in history]
+    values = [float(h["total"]) for h in history
+              if isinstance(h, dict) and isinstance(h.get("total"), (int, float))
+              and not isinstance(h.get("total"), bool)]
     vmax = max(values) or 1
     vmin = min(values)
     span = max(vmax - vmin, 1)
@@ -90,12 +109,14 @@ def render_sparkline(history):
 
 
 def render_html(total, proto_counts, country_counts, history):
-    proto_rows = "".join(f"<li>{p}: <b>{c}</b></li>" for p, c in sorted(proto_counts.items(), key=lambda x: -x[1]))
-    country_rows = "".join(f"<li>{c}: <b>{n}</b></li>" for c, n in country_counts.items())
-    updated = history[-1]["time"] if history else "нет данных"
+    # 3.1: всё, что пришло из данных (remark из внешних источников!), экранируем —
+    # иначе #<img src=x onerror=...> в названии сервера = stored XSS на странице статуса
+    proto_rows = "".join(f"<li>{html.escape(str(p))}: <b>{int(c)}</b></li>" for p, c in sorted(proto_counts.items(), key=lambda x: -x[1]))
+    country_rows = "".join(f"<li>{html.escape(str(c))}: <b>{int(n)}</b></li>" for c, n in country_counts.items())
+    updated = html.escape(str(history[-1]["time"])) if history else "нет данных"
     sparkline = render_sparkline(history)
 
-    html = f"""<!DOCTYPE html>
+    page = f"""<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
@@ -133,7 +154,7 @@ def render_html(total, proto_counts, country_counts, history):
   <p class="muted">Обновлено: {updated}. Обновляется автоматически каждый час.</p>
 </body>
 </html>"""
-    return html
+    return page
 
 
 def main():
