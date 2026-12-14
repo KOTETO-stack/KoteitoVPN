@@ -324,6 +324,10 @@ def main():
         host = str(c.get("host", "")).strip().lower()
         g = cached_geo(cache, host, c["_ip"])
         if g:
+            # Фикс владельца (Memory.md п.36): UA-исключение ВЕЗДЕ. Раньше кэш-путь
+            # пропускал Украину: страна известна из кэша, но проверка была только в batch.
+            if g.get("countryCode") in EXCLUDED_COUNTRY_CODES:
+                continue
             apply_geo(c, g)
             results.append(c)
         else:
@@ -333,6 +337,10 @@ def main():
     failed = []
     for i, c in enumerate(pending):
         g = geo_lookup_https(c["_ip"])
+        if g and g.get("countryCode") in EXCLUDED_COUNTRY_CODES:
+            # Фикс владельца (Memory.md п.36): UA-исключение в HTTPS-пути (ipwho.is) —
+            # главный источник утечки: страна определена, но сервер проходил дальше.
+            continue
         if g:
             apply_geo(c, g)
             store_geo(cache, c, g)

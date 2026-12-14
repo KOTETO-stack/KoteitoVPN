@@ -79,7 +79,8 @@ jobs:
           python scripts/ping_test.py
           # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
           if ! scripts/target/release/dns_test; then python scripts/dns_test.py; fi
-          python scripts/geo_flag.py
+          # Rust-порт с автоподстраховкой: если бинарь упал/отсутствует — Python
+          if ! scripts/target/release/geo_flag; then python scripts/geo_flag.py; fi
           if ! scripts/target/release/xray_mask; then python scripts/xray_mask.py; fi
           python scripts/ooni_censorship_index.py
           python scripts/risk_model.py || echo "risk_model: ошибка, оценка риска пропущена"
