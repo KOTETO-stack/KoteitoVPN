@@ -152,12 +152,19 @@ def main():
         discovered = discovered[:MAX_DISCOVERED]
 
     existing = []
+    pool_corrupt = False
     if os.path.exists(RAW_FILE):
         try:
             with open(RAW_FILE, "r", encoding="utf-8") as f:
                 existing = json.load(f)
+            if not isinstance(existing, list):
+                existing = []
+                pool_corrupt = True
         except Exception:
             existing = []
+            pool_corrupt = True
+    if pool_corrupt:
+        print("raw_configs.json повреждён/неожиданного типа — НЕ перезаписываю пул, только отчёт.")
 
     existing_keys = set()
     for raw in existing:
@@ -177,9 +184,17 @@ def main():
         merged = merged[:limit]
         print("Пул обрезан до %d (предохранитель MAX_TOTAL_CANDIDATES)" % limit)
 
+    if pool_corrupt:
+        # Не затирать битый пул малым списком найденных: иначе потеряем накопленное.
+        report_lines.append("- raw_configs.json повреждён — пул НЕ перезаписан (найдено %d, не влито)" % len(discovered))
+        _write_report(report_lines)
+        return
     try:
-        with open(RAW_FILE, "w", encoding="utf-8") as f:
+        # Атомарная запись: сначала tmp, затем rename — обрыв не оставит битый JSON
+        tmp = RAW_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(merged, f, ensure_ascii=False, indent=0)
+        os.replace(tmp, RAW_FILE)
     except Exception as e:
         print("[skip] не удалось записать пул: %s" % e, file=sys.stderr)
         report_lines.append("- ошибка записи пула: %s" % e)

@@ -40,6 +40,7 @@ function config(env) {
     allowed: (env.LTE_BOT_ALLOWED || env.TELEGRAM_CHAT_ID || "")
       .split(",").map((s) => s.trim()).filter(Boolean),
     secret: env.WEBHOOK_SECRET || "",
+    open: env.LTE_BOT_OPEN === "1",
     repo: env.GITHUB_REPO || DEFAULT_REPO,
     workflow: env.GITHUB_WORKFLOW || DEFAULT_WORKFLOW,
   };
@@ -61,7 +62,10 @@ async function tg(token, method, payload) {
 }
 
 function isAllowed(cfg, msg) {
-  if (!cfg.allowed.length) return true; // ограничение всё равно проверяет GitHub-бот
+  // Явный открытый режим — только если владелец сам выставил LTE_BOT_OPEN=1.
+  // Без allowlist — ЗАКРЫТО (fail-closed): незнакомец не запускает workflow.
+  if (cfg.open) return true;
+  if (!cfg.allowed.length) return false;
   const who = [String((msg.from || {}).id || ""), String((msg.chat || {}).id || "")];
   return who.some((id) => cfg.allowed.includes(id));
 }
@@ -126,9 +130,12 @@ export default {
       const chatId = (msg.chat || {}).id;
       const text = (msg.text || msg.caption || "").slice(0, 80);
 
-      // Запуск обработки на GitHub — в фоне, чтобы не задерживать ответ Telegram
+      // Запуск обработки на GitHub — в фоне, чтобы не задерживать ответ Telegram.
+      // Только для разрешённых отправителей (isAllowed), не для любого сообщения боту.
+      const permitted = isAllowed(cfg, msg);
       ctx.waitUntil((async () => {
         try {
+          if (!permitted) throw new Error("отправитель не в списке разрешённых (LTE_BOT_ALLOWED)");
           if (!cfg.gh) throw new Error("нет GITHUB_TOKEN в настройках воркера");
           await dispatchWorkflow(cfg, update);
         } catch (e) {
@@ -145,7 +152,7 @@ export default {
       })());
 
       // Мгновенный ответ человеку (только для своих — остальным ответит бот с GitHub)
-      if (cfg.token && chatId && text && isAllowed(cfg, msg)) {
+      if (cfg.token && chatId && text && permitted) {
         ctx.waitUntil(
           tg(cfg.token, "sendMessage", {
             chat_id: chatId,
