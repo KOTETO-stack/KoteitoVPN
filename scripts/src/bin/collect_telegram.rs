@@ -371,7 +371,7 @@ fn numeric_charref(num: u64) -> String {
         .to_string()
 }
 
-include!("ct_html5_table.rs");
+include!("../ct_html5_table.rs"); // ВАЖНО: таблица живёт в src/, НЕ в src/bin/ (файл там = отдельный бинарь -> E0601)
 
 fn html5_get(s: &str) -> Option<&'static str> {
     HTML5
