@@ -66,9 +66,36 @@ RULES = [
     ("рискованные триггеры workflow",
      re.compile(r"pull_request_target|workflow_run|repository_dispatch|issue_comment|\bpull_request\b"), "wf"),
 ]
+# Строки, удаление которых подозрительно (1.1)
+PROTECTIVE_RX = re.compile(
+    r"permissions\s*:|ALLOWED_HOSTS|ALLOWED_SECRETS|secrets\.|isAllowed|WEBHOOK_SECRET"
+    r"|fail-closed|fail_closed|\bvalidate\b|timeout\s*=|LTE_BOT_ALLOWED|EXCLUDED_COUNTRIES"
+)
 SECRET_RX = re.compile(r"secrets\.([A-Za-z0-9_]+)")
 HOST_RX = re.compile(r"https?://([A-Za-z0-9.\-]+)")
 USES_RX = re.compile(r"uses:\s*([^\s@]+)@")
+
+# Маскирование секретов (1.2): диф может содержать токены — они не должны
+# уходить ни в Telegram-отчёт, ни во внешний ИИ (1.3).
+REDACT_RES = [
+    re.compile(r"\bghp_[A-Za-z0-9]{16,}\b"),                      # GitHub PAT (классический)
+    re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b"),               # GitHub fine-grained PAT
+    re.compile(r"\bgsk_[A-Za-z0-9]{16,}\b"),                       # Groq
+    re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{25,}\b"),               # Telegram bot token
+    re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{16,}\b", re.I),       # Bearer / JWT
+    re.compile(r"\bAIza[0-9A-Za-z\-_]{20,}\b"),                    # Google API key
+    re.compile(r"\bsk-[A-Za-z0-9]{16,}\b"),                        # OpenAI-подобные
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b"),             # Slack
+    re.compile(r"\b[A-Za-z0-9_]{8,}\s*[:=]\s*[A-Za-z0-9_\-]{32,}\b"),  # key=value длинные
+]
+
+
+def redact(text):
+    out = str(text)
+    for rx in REDACT_RES:
+        out = rx.sub("[REDACTED]", out)
+    return out
+
 
 PR_ALERT_LIMIT = 3          # максимум тревог об открытых PR за один запуск
 
@@ -120,7 +147,15 @@ def analyze(before, after):
             continue
         if line.startswith("+++") or line.startswith("---"):
             continue
-        if not line.startswith("+") or not current:
+        if not current:
+            continue
+        if line.startswith("-") and not line.startswith("---"):
+            # 1.1: удаление защитной строки — тоже тревога (атакующий мог вырезать проверку)
+            removed = line[1:]
+            if PROTECTIVE_RX.search(removed):
+                findings.append("%s: УДАЛЕНА защитная строка | %s" % (current, removed.strip()[:90]))
+            continue
+        if not line.startswith("+"):
             continue
 
         text = line[1:]
@@ -198,8 +233,8 @@ def ai_comment(diff, findings):
         "Ты не решаешь, безопасно ли изменение: решает человек."
     )
     user = (
-        "Находки жёстких правил: " + ("; ".join(findings) if findings else "нет") + "\n"
-        "<<<DIFF\n" + diff[:AI_DIFF_LIMIT] + "\nDIFF>>>"
+        "Находки жёстких правил: " + ("; ".join(redact(f) for f in findings) if findings else "нет") + "\n"
+        "<<<DIFF\n" + redact(diff)[:AI_DIFF_LIMIT] + "\nDIFF>>>"
     )
     payload = {
         "model": AI_MODEL,
@@ -277,7 +312,7 @@ def report_change(before, after, manual):
     if url:
         lines += ["", url]
     lines += ["", "Если это были не вы, смените пароль, проверьте 2FA и токены."]
-    send_telegram("\n".join(lines))
+    send_telegram(redact("\n".join(lines)))
     print("Сообщение отправлено.")
 
 
@@ -317,12 +352,19 @@ def scan_patch(diff):
     current = None
     for line in diff.splitlines():
         if line.startswith("diff --git "):
-            m = re.match(r"diff --git a/(.+) b/(.+)$", line)
-            current = m.group(2) if m else None
+            # 1.1: diff_header_file понимает и quoted-имена ("a/x y.py" "b/x y.py")
+            current = diff_header_file(line)
             if current:
                 files.add(current)
             continue
-        if not line.startswith("+") or line.startswith("+++") or not current:
+        if not current:
+            continue
+        if line.startswith("-") and not line.startswith("---"):
+            removed = line[1:]
+            if PROTECTIVE_RX.search(removed):
+                findings.append("%s: УДАЛЕНА защитная строка | %s" % (current, removed.strip()[:90]))
+            continue
+        if not line.startswith("+") or line.startswith("+++"):
             continue
         text = line[1:]
         is_wf = current.startswith(".github/")

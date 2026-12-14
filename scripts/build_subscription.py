@@ -243,12 +243,21 @@ def effective_country(c):
     return name_country(c) or c.get("country_code", "??")
 
 
+def norm_cc(cc):
+    """ISO-код страны в верхнем регистре (2.6); пустое/битое -> "??". """
+    try:
+        return str(cc or "").strip().upper() or "??"
+    except Exception:
+        return "??"
+
+
 def load_reports():
     if not os.path.exists(REPORTS_FILE):
         return {}
     try:
         with open(REPORTS_FILE, "r", encoding="utf-8") as f:
-            return json.load(f)
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
     except (json.JSONDecodeError, OSError):
         return {}
 
@@ -279,6 +288,15 @@ def load_asn():
         return {}
 
 
+def atomic_write_text(path, text):
+    """Атомарная запись (2.8): tmp + os.replace — файл не может остаться наполовину."""
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
+
+
 def count_servers(path):
     """Сколько серверов (строк со ссылкой) в текстовом файле подписки."""
     try:
@@ -288,26 +306,37 @@ def count_servers(path):
         return 0
 
 
+def _parse_iso_utc(s):
+    """datetime в UTC; naive считаем UTC (2.3). None — разобрать не удалось."""
+    try:
+        dt = datetime.fromisoformat(str(s))
+    except (ValueError, TypeError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def is_confirmed(display_name, reports, now):
     """True, если есть подтверждение "работает" не старше REPORT_TTL_HOURS
     и оно не было позже отменено."""
+    if not isinstance(reports, dict):
+        return False
     entry = reports.get(display_name)
-    if not entry or not entry.get("last_ok"):
+    if not isinstance(entry, dict) or not entry.get("last_ok"):
         return False
-    try:
-        last_ok = datetime.fromisoformat(entry["last_ok"])
-    except (ValueError, TypeError):
+    last_ok = _parse_iso_utc(entry["last_ok"])
+    if last_ok is None:
         return False
-    if (now - last_ok) > timedelta(hours=REPORT_TTL_HOURS):
+    age = (now - last_ok).total_seconds()
+    # 2.3: будущее время — недостоверное (clock skew), считаем подтверждение протухшим
+    if age < 0 or age > REPORT_TTL_HOURS * 3600:
         return False
     last_fail_raw = entry.get("last_fail")
     if last_fail_raw:
-        try:
-            last_fail = datetime.fromisoformat(last_fail_raw)
-            if last_fail > last_ok:
-                return False
-        except (ValueError, TypeError):
-            pass
+        last_fail = _parse_iso_utc(last_fail_raw)
+        if last_fail is not None and last_fail > last_ok:
+            return False
     return True
 
 
@@ -457,6 +486,14 @@ def mask_info(c) -> dict:
     return info
 
 
+def safe_ping(c):
+    """ping_ms как float (2.9): None/строка/мусор -> 9999, чтобы sorted не падал."""
+    try:
+        return float(c.get("ping_ms", 9999))
+    except (TypeError, ValueError):
+        return 9999.0
+
+
 def port_of(c):
     """Порт сервера из ссылки. None — разобрать не удалось."""
     try:
@@ -488,7 +525,8 @@ def load_site_reach():
         with open(SITE_REACH_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
         updated = datetime.strptime(data.get("updated", ""), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
-        if datetime.now(timezone.utc) - updated > timedelta(hours=SITE_REACH_TTL_HOURS):
+        if updated > datetime.now(timezone.utc) or \
+                datetime.now(timezone.utc) - updated > timedelta(hours=SITE_REACH_TTL_HOURS):
             print("Проверка сайтов старше %d часов — не учитываю." % SITE_REACH_TTL_HOURS)
             return {}
         results = data.get("results")
@@ -504,7 +542,8 @@ def load_risk():
         with open(RISK_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
         updated = datetime.strptime(data.get("updated", ""), "%Y-%m-%d %H:%M UTC").replace(tzinfo=timezone.utc)
-        if datetime.now(timezone.utc) - updated > timedelta(hours=RISK_TTL_HOURS):
+        if updated > datetime.now(timezone.utc) or \
+                datetime.now(timezone.utc) - updated > timedelta(hours=RISK_TTL_HOURS):
             print("Оценки риск-модели старше %d часов — не учитываю." % RISK_TTL_HOURS)
             return {}
         scores = data.get("scores")
@@ -513,7 +552,7 @@ def load_risk():
         out = {}
         for k, r in scores.items():
             try:
-                out[k] = int((r or {}).get("risk", 0))
+                out[k] = max(0, min(100, int((r or {}).get("risk", 0))))  # 2.9: clamp 0..100
             except (TypeError, ValueError, AttributeError):
                 continue
         return out
@@ -580,7 +619,8 @@ def probe_ratio(c, probe, now_ts):
     if not entry:
         return None
     try:
-        if now_ts - float(entry.get("t", 0)) > PROBE_TTL_HOURS * 3600:
+        t = float(entry.get("t", 0))
+        if t > now_ts or now_ts - t > PROBE_TTL_HOURS * 3600:  # будущее время — недостоверное (2.3)
             return None
         total = int(entry.get("total", 0))
         ok = int(entry.get("ok", 0))
@@ -626,7 +666,7 @@ def make_sort_key(reports, now, probe, sig=None):
               f"при confidence=high")
 
     def sort_key(c):
-        ping = c.get("ping_ms", 9999)
+        ping = safe_ping(c)
         bonus = reality_bonus if c.get("security_tag") == "reality" else 0
         if extract_transport(c.get("raw", "")) in STABLE_TRANSPORTS:
             bonus += TRANSPORT_BONUS_MS
@@ -718,9 +758,14 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
     def exempt(c):
         return PINNED_IGNORE_FILTERS and is_pinned(c, pinned)
 
-    candidates = [c for c in valid
-                  if c.get("country_code", "??") not in EXCLUDED_COUNTRIES or exempt(c)]
-    kept_excluded = sum(1 for c in candidates if c.get("country_code", "??") in EXCLUDED_COUNTRIES)
+    def excluded(c):
+        # 2.6 (fail-safe): исключаем, если страна из EXCLUDED_COUNTRIES определена
+        # ЛЮБЫМ из источников — и по geo-базе, и по флагу в названии. Раньше сервер
+        # с флагом Украины в названии, но с чужим country_code, проходил в подписку.
+        return norm_cc(c.get("country_code")) in EXCLUDED_COUNTRIES or name_country(c) in EXCLUDED_COUNTRIES
+
+    candidates = [c for c in valid if not excluded(c) or exempt(c)]
+    kept_excluded = sum(1 for c in candidates if excluded(c))
     if kept_excluded:
         print(f"Закреплённые серверы из {sorted(EXCLUDED_COUNTRIES)} оставлены в пуле: {kept_excluded}")
     before = len(candidates)
@@ -814,6 +859,10 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
                     names[g].add(cname)
                     turn = (g + 1) % n
                     break
+                else:
+                    # 2.4: если и без портового лимита мест нет — сервер идёт в запасные,
+                    # а не пропадает молча
+                    leftovers.append(c)
             else:
                 leftovers.append(c)
     if MAX_TSPU_PER_SUB > 0 and tspu_fn is not None:
@@ -831,7 +880,7 @@ def split_pool(configs, sort_key, n, pinned=None, tspu_fn=None):
     return groups, leftovers
 
 
-def make_disjoint(groups, leftovers):
+def make_disjoint(groups, leftovers, allow_repeat_bases=None):
     """Гарантирует, что подписки не пересекаются: сервер остаётся только в первой
     подписке, куда попал (повторы закреплённых/экспериментальных серверов
     убираются из остальных), а освободившиеся места добираются из запасных.
@@ -839,6 +888,7 @@ def make_disjoint(groups, leftovers):
     владелец видит как «одинаковые сервера»."""
     if len(groups) < 2:
         return 0
+    allow_repeat_bases = allow_repeat_bases or set()
     seen = set()
     seen_names = set()
     removed = 0
@@ -850,8 +900,13 @@ def make_disjoint(groups, leftovers):
         for c in g:
             base = c["raw"].split("#", 1)[0]
             nm = server_name(c)
-            dup = bool(base) and base in seen
-            if not dup and nm != _FALLBACK_NAME and nm in seen_names:
+            # 2.1: повторы РАЗРЕШЕНЫ для закреплённых (PIN_IN_ALL_SUBSCRIPTIONS —
+            # пин должен быть в КАЖДОЙ подписке) и для экспериментальных серверов
+            # (explore ставит их в каждую подписку намеренно). Обычные серверы —
+            # по-прежнему без пересечений.
+            allowed = (bool(base) and base in allow_repeat_bases) or bool(c.get("explore"))
+            dup = bool(base) and base in seen and not allowed
+            if not dup and not allowed and nm != _FALLBACK_NAME and nm in seen_names:
                 dup = True
             if dup:
                 removed += 1
@@ -920,6 +975,11 @@ def pad_to_ten(group, leftovers):
             pick = idx
             break
         if pick is None:
+            # 2.5: ослабляем по приоритету — сначала игнорируем только лимит страны,
+            # имя всё ещё должно быть уникальным; совсем без кандидата — берём первого.
+            pick = next((i for i, c in enumerate(leftovers)
+                         if server_name(c) not in names_now), None)
+        if pick is None:
             pick = 0
         group.append(leftovers.pop(pick))
     return group
@@ -957,6 +1017,7 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
     seen = {c["raw"].split("#", 1)[0] for g in groups for c in g}
     cands = []
     ru_total = ru_probed = foreign_ok = rkn_skipped = tspu_skipped = tspu_unknown = 0
+    rkn_unknown = 0
     for c in configs:
         base = c.get("raw", "").split("#", 1)[0]
         if not base or base in seen or not vless_allowed(c) or not has_valid_address(c):
@@ -968,7 +1029,9 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
                     rkn_skipped += 1
                     continue
             except Exception:
-                pass
+                # 2.7 (fail-closed): не смогли проверить РКН — не рискуем в мобильной добавке
+                rkn_unknown += 1
+                continue
         if sig is not None and MOBILE_EXCLUDE_TSPU:
             verdict = is_tspu_server(sig, c)
             if verdict is None:
@@ -1000,6 +1063,8 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
     if MOBILE_EXCLUDE_TSPU and sig is not None and tspu_unknown:
         print(f"ВНИМАНИЕ: у {tspu_unknown} серверов не удалось определить ТСПУ-сеть "
               f"(в net_signals.py нет is_tspu и поля tspu в evaluate), они не отсеяны.")
+    if rkn_unknown:
+        print(f"ВНИМАНИЕ: у {rkn_unknown} серверов ошибка проверки РКН — исключены из мобильной добавки (fail-closed).")
     out = []
     for t in cands:
         item = dict(t[3])
@@ -1106,6 +1171,7 @@ def render_subscription(configs, reports, now, probe, out_sub, out_readable, lab
 
     final_lines = []
     name_seen = {}
+    broken_lines = 0
     for c in configs:
         display_name = server_name(c)
         # Одинаковые названия различаем номером: «США Нью-Йорк ·2» — иначе в Karing
@@ -1117,16 +1183,23 @@ def render_subscription(configs, reports, now, probe, out_sub, out_readable, lab
             name_seen[display_name] = 1
         if report_confirmed(c, reports, now):
             display_name = f"{display_name} \u2705"
-        final_lines.append(rename_uri(c["raw"], display_name))
+        line = rename_uri(c["raw"], display_name)
+        # 2.10: newline в ссылке ломает формат подписки — битые строки не выводим
+        if "\n" in line or "\r" in line:
+            broken_lines += 1
+            continue
+        final_lines.append(line)
+
+    if broken_lines:
+        print(f"[{label}] пропущено битых строк (newline в ссылке): {broken_lines}")
 
     body = "\n".join(final_lines)
-
-    with open(out_readable, "w", encoding="utf-8") as f:
-        f.write(body + "\n")
-
     encoded = base64.b64encode(body.encode("utf-8")).decode("utf-8")
-    with open(out_sub, "w", encoding="utf-8") as f:
-        f.write(encoded)
+
+    # 2.8: обе части пары (readable/base64) готовим в памяти и пишем атомарно
+    # (tmp + os.replace) — старый shrink-guard выше уже посчитан по старому файлу.
+    atomic_write_text(out_readable, body + "\n")
+    atomic_write_text(out_sub, encoded)
 
     reality_count = sum(1 for c in configs if c.get("security_tag") == "reality")
     hy2_count = sum(1 for c in configs if c.get("proto") == "hysteria2")
@@ -1271,10 +1344,14 @@ def main():
     # Подписки без пересечений: закреплённые/экспериментальные серверы остаются
     # только в первой подписке, остальные получают запасных из того же пула.
     try:
-        make_disjoint(groups, leftovers)
+        # 2.1: закреплённые (зелёные на LTE) должны остаться в КАЖДОЙ подписке —
+        # передаём их базы как разрешённые повторы; explore-серверы разрешены
+        # внутри make_disjoint по метке c["explore"].
+        pin_bases = {c["raw"].split("#", 1)[0] for c in configs
+                     if is_pinned(c, pinned_fn) and c["raw"].split("#", 1)[0]}
+        make_disjoint(groups, leftovers, allow_repeat_bases=pin_bases)
     except Exception as e:
         print("Развятие подписок пропущено: %s" % e)
-
     # Серверы для ИИ живут в конце основных подписок (просьба владельца: всё в двух
     # подписках, никто не ставит четыре). Отдельный файл subscription_ai.txt
     # продолжаем писать для совместимости уже установленных ссылок.
