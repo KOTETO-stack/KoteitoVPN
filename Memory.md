@@ -200,6 +200,16 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
 
 59. Аудит Кило, блок 1 (PR #62, слит): security_watch сканирует УДАЛЁННЫЕ строки diff («УДАЛЕНА защитная строка») и quoted-имена файлов; расширенная маскировка секретов (REDACT_RES: ghp_, github_pat_, gsk_, Telegram, Bearer/JWT, AIza, sk-, Slack, длинные key=value) применяется и к диффу перед внешним ИИ, и к Telegram-отчётам; /id в collect_reports отвечает только в private-чате (rate limit отклонён — процесс короткоживущий); fallback-токен в lte_bot_worker.js оставлен, но с console.warn без значения. Отклонения от Кило обоснованы в PR.
 
+## 60. Аудит Кило блок 4: сбор/фильтрация/гео/DNS (PR #65)
+- collect_sources: multi-@ дедуп (rsplit "@"), порт 1..65535, urlsafe-base64, mask_url в логах, лимит чтения 2 МБ, атомарная запись raw_configs.json.
+- filter_clean: query-ключи в lowercase (allowInsecure/INSECURE теперь ловятся), порт 1..65535, битый raw_configs -> exit 1 без затирания clean_configs, дедуп host lowercase, атомарная запись.
+- check_sources: контракт exit 0 всегда; 0 конфигов -> dead (не weak); urlsafe-base64; маскирование URL в отчёте/логе; лимит чтения.
+- dns_test: битая запись пропускается (не роняет прогон); reject reserved/multicast/unspecified; int(port) в дедупе; safe-сортировка ping_ms; атомарная запись.
+- geo_flag: reuse resolved_ip из dns_test; приватные/служебные IP не принимаются; batch-ответ isinstance(list); cc в uppercase; пустой cc не bypass исключения (UA/RU); TTL кэша гео 30 дней (записи без ts не выбрасываются — нет массового перезапроса); атомарные записи. Отклонение: HTTP batch ip-api оставлен fallback'ом (HTTPS у него платный; через него идут только IP).
+- collect_telegram: ошибка страницы не теряет собранные конфиги канала; порт 1..65535; load_channels ловит Exception; атомарная запись.
+- discover_sources: sort=indexed&order=desc; per-line base64 (как в collect_sources).
+- Проверки: py_compile 39 OK, node OK, YAML 16 OK, smoke-тесты 44/44.
+
 ## 8. Открытые вопросы / отложенное
 
 - **Проверить первый ИИ-отчёт** (output/ai_patterns.json + сообщение 🤖 в Telegram): секреты GROQ/MODELS_TOKEN/CF/APInex добавлены владельцем 2026-12-12 (~23:00 UTC); дождаться свежего heartbeat и убедиться по логу «Проверка секретов», что каналы ЗАДАНЫ, затем что ai_patterns.json получил непустые summary/advice/model. Если все 4 канала молчат — лог шага «ИИ-анализ блокировок» в Actions -> Heartbeat.
