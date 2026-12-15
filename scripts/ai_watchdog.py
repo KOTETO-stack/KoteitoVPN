@@ -202,6 +202,7 @@ def collect_stats():
         "raw_age_hours": last_commit_age_hours("output/raw_servers.txt"),
         "probe": probe_coverage(main + second),
         "advice_rules": advice_rules_count(),
+        "api_ok": any(v is not None for v in ages.values()),
         "ooni_pressure": load_ooni_pressure(),
     }
 
@@ -228,6 +229,9 @@ def find_problems(s):
             elif raw_age > MAX_RAW_AGE_FALLBACK:
                 problems.append("raw_servers.txt не менялся %.1f ч (порог %d ч)"
                                 % (raw_age, MAX_RAW_AGE_FALLBACK))
+    if not s.get("api_ok", True):
+        problems.append("GitHub API недоступен — возраст успешных запусков неизвестен "
+                        "(состояние workflows: unknown)")
     return problems
 
 
@@ -335,10 +339,14 @@ def send_telegram(text):
         print("TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID не заданы, сообщение не отправлено:")
         print(text)
         return
-    data = urllib.parse.urlencode({"chat_id": chat_id, "text": text[:4000]}).encode("utf-8")
-    req = urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % token, data=data)
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        resp.read()
+    try:
+        data = urllib.parse.urlencode({"chat_id": chat_id, "text": text[:4000]}).encode("utf-8")
+        req = urllib.request.Request("https://api.telegram.org/bot%s/sendMessage" % token, data=data)
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            resp.read()
+    except Exception as e:
+        print("Telegram: не отправлено (%s), полный текст отчёта:" % e)
+        print(text)
 
 
 def fmt_age(h):

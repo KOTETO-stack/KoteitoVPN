@@ -173,8 +173,18 @@ def main():
         return
     now = time.time()
     data = load_data()
-    data = {k: v for k, v in data.items()
-            if k in names and now - float(v.get("t", 0)) < KEEP_HOURS * 3600}
+
+    def _fresh(kv):
+        k, v = kv
+        if not isinstance(v, dict) or k not in names:
+            return False
+        try:
+            age = now - float(v.get("t", 0) or 0)
+        except (TypeError, ValueError):
+            return False
+        return 0 <= age < KEEP_HOURS * 3600  # future-ts не «вечно свежий»
+
+    data = {k: v for k, v in data.items() if _fresh((k, v))}
 
     def order_key(k):
         t = float(data.get(k, {}).get("t", 0))
@@ -214,18 +224,21 @@ def main():
             break
         if res is None:
             continue
-        data[k] = {"ok": res[0], "total": res[1], "t": int(time.time())}
+        data[k] = {"ok": res[0], "total": res[1], "t": int(time.time()),
+                   "nodes": len(nodes)}  # nodes = запрошено узлов; timeout-узлы = unknown, в total не входят
         checked.append(k)
         # Лёгкий jitter, чтобы пробы не шли метрономом (меньше похоже на робота).
         time.sleep(2 + random.uniform(0, 1.5))
 
     save_data(data)
     bad = [k for k in checked if data[k]["ok"] == 0]
-    print("Проверено: %d, недоступно из РФ: %d, в файле записей: %d"
+    print("Проверено: %d, недоступно из РФ: %d, в файле записей: %d "
+          "(total = ответившие узлы; не ответившие = unknown, в знаменатель не входят)"
           % (len(checked), len(bad), len(data)))
 
     if os.environ.get("ALWAYS_REPORT", "").lower() == "true":
-        lines = ["🧪 Проверка из РФ: проверено %d, недоступно %d, всего в файле %d"
+        lines = ["🧪 Проверка из РФ: проверено %d, недоступно %d, всего в файле %d "
+                 "(total = только ответившие узлы)"
                  % (len(checked), len(bad), len(data))]
         lines += ["✖ " + names[k] for k in bad[:15]]
         telegram("\n".join(lines))

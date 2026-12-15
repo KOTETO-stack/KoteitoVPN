@@ -12,7 +12,10 @@ import os
 import urllib.request
 from datetime import datetime, timezone
 
-MAX_HOURS = 3          # тревога, если подписка старше этого
+# Порог тревоги; можно переопределить env WATCHDOG_MAX_HOURS.
+# 6 ч — компромисс: и не спамит при троттлинге cron, и ловит поломку
+# быстрее суток (реальный инцидент был замечен только на 7.1 ч).
+MAX_HOURS = float(os.environ.get("WATCHDOG_MAX_HOURS", "6"))
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 
@@ -53,15 +56,22 @@ def main():
     if not REPO:
         print("Сторож: нет GITHUB_REPOSITORY, пропускаю")
         return
-    ts = last_subscription_ts()
+    try:
+        ts = last_subscription_ts()
+    except Exception as e:
+        # API недоступен — это НЕ «всё хорошо», сообщаем о неизвестном состоянии.
+        telegram("⚠️ Сторож: GitHub API недоступен (%s), состояние подписки неизвестно. "
+                 "Проверьте Actions -> Heartbeat." % e)
+        return
     if not ts:
-        print("Сторож: не удалось получить дату подписки")
+        telegram("⚠️ Сторож: не удалось получить дату подписки (пустой ответ API). "
+                 "Состояние неизвестно — проверьте Actions -> Heartbeat.")
         return
     dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
     age_h = (datetime.now(timezone.utc) - dt).total_seconds() / 3600.0
     print("Сторож: подписка обновлена %.1f ч назад (%s UTC)" % (age_h, ts[:16]))
     if age_h >= MAX_HOURS:
-        telegram("🚨 Сторож: подписка не обновлялась %.1f ч (норма — не больше %d ч).\n"
+        telegram("🚨 Сторож: подписка не обновлялась %.1f ч (норма — не больше %.0f ч).\n"
                  "Последнее обновление: %s UTC.\n"
                  "Похоже, метроном застрял — загляни в Actions -> Heartbeat."
                  % (age_h, MAX_HOURS, ts[:16].replace("T", " ")))

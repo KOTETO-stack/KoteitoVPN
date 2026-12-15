@@ -45,8 +45,14 @@ def load_rules(path=ADVICE_PATH):
             data = json.load(f)
     except Exception:
         return []
+    if not isinstance(data, dict):
+        return []
     rules = []
-    for r in data.get("rules", [])[:12]:
+    rules_raw = data.get("rules")
+    if not isinstance(rules_raw, list):
+        rules_raw = []
+    seen = set()
+    for r in rules_raw[:12]:
         try:
             field = str(r["field"])
             value = str(r["value"])
@@ -64,6 +70,10 @@ def load_rules(path=ADVICE_PATH):
         if field == "country" and not FLAG_RE.fullmatch(value):
             continue
         weight = max(-MAX_WEIGHT, min(MAX_WEIGHT, weight))
+        key = (field, value, weight)
+        if key in seen:
+            continue
+        seen.add(key)
         rules.append((field, value, weight))
     return rules
 
@@ -79,4 +89,5 @@ def score(uri):
     if not _RULES:
         return 0
     d = describe(uri)
-    return sum(w for field, value, w in _RULES if d.get(field) == value)
+    # Клэмп: даже 12 правил по ±20 не должны давать запредельный вес.
+    return max(-60, min(60, sum(w for field, value, w in _RULES if d.get(field) == value)))

@@ -89,7 +89,7 @@ def parse_cron_field(expr, lo, hi):
         has_step = False
         if "/" in part:
             part, step_s = part.split("/", 1)
-            step = int(step_s)
+            step = max(1, int(step_s))  # шаг 0 -> ValueError -> cron отброшен
             has_step = True
         if part == "*":
             start, end = lo, hi
@@ -100,7 +100,8 @@ def parse_cron_field(expr, lo, hi):
             start = int(part)
             end = hi if has_step else start
         values.update(range(start, end + 1, step))
-    return values
+    # отбрасываем значения вне диапазона поля (например 99 для минут)
+    return {v for v in values if lo <= v <= hi}
 
 
 def next_cron_run(cron, after):
@@ -147,7 +148,8 @@ def find_crons():
         name = m.group(1).strip("'\"") if m else ""
         if name != UPDATE_WORKFLOW_NAME:
             continue
-        crons += re.findall(r"^\s*-\s*cron:\s*['\"]([^'\"]+)['\"]", text, re.M)
+        for mm in re.finditer(r"^\s*-\s*cron:\s*(.+?)\s*$", text, re.M):
+            crons.append(mm.group(1).strip().strip("'\""))  # кавычки необязательны
     return crons
 
 
@@ -274,12 +276,17 @@ def subscription_block(number, path):
     if proto_counts:
         lines.append("🔌 " + " · ".join("%s %d" % (name, n) for name, n in proto_counts.most_common()))
 
+    no_flag = country_counts.get("??", 0)
     real = [c for c in country_counts if c != "??"]
-    if real:
-        ranked = sorted(country_counts.items(), key=lambda kv: (-kv[1], country_labels[kv[0]]))
+    if real or no_flag:
+        # "??"/"Без флага" не перечисляем как страну — только отдельной припиской.
+        ranked = sorted(((c, n) for c, n in country_counts.items() if c != "??"),
+                        key=lambda kv: (-kv[1], country_labels[kv[0]]))
         shown = ["%s %d" % (country_labels[code], n) for code, n in ranked[:MAX_COUNTRIES_SHOWN]]
         rest = len(ranked) - len(shown)
         tail = " и ещё %d" % rest if rest > 0 else ""
+        if no_flag:
+            tail += (", " if tail else "") + "без флага %d" % no_flag
         lines.append("🌍 Стран %d: %s%s" % (len(real), ", ".join(shown), tail))
     return total, "\n".join(lines)
 
