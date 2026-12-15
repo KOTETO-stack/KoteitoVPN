@@ -39,6 +39,7 @@ TOKEN = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
 MAX_AGE_HOURS = 6        # разбираем только свежие сбои
 MAX_RUNS_PER_CYCLE = 2   # не больше разобранных сбоев за один прогон (лимиты ИИ)
 MAX_LOG_CHARS = 3500     # сколько символов лога максимум уходит к ИИ
+MAX_LOG_BYTES = 2_000_000  # не читаем лог job целиком (защита от гигантских логов)
 MAX_TOKENS = 900
 
 # Те же каналы, что у ai_patterns.py (единая цепочка на весь проект).
@@ -62,6 +63,11 @@ ERROR_MARKERS = (
 REDACT_PATTERNS = (
     re.compile(r"(ghp_|github_pat_|cf_|sk-|xoxb-)[A-Za-z0-9_\-]{8,}"),
     re.compile(r"(token|password|secret|key)\s*[:=]\s*\S+", re.IGNORECASE),
+    re.compile(r"\bgsk_[A-Za-z0-9]{20,}\b"),                       # Groq
+    re.compile(r"\b\d{6,12}:[A-Za-z0-9_-]{25,}\b"),                # Telegram bot token
+    re.compile(r"\bBearer\s+[A-Za-z0-9._\-]{20,}\b", re.IGNORECASE),
+    re.compile(r"\bAIza[0-9A-Za-z\-_]{20,}\b"),                    # Google
+    re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,}\b"),              # Slack
 )
 
 
@@ -81,7 +87,7 @@ def http_text(url, token, timeout=60):
         "Authorization": "Bearer %s" % token,
     })
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.read().decode("utf-8", "replace")
+        return resp.read(MAX_LOG_BYTES + 1).decode("utf-8", "replace")
 
 
 def load_state():
@@ -120,7 +126,7 @@ def redact(text):
 def failed_runs(workflow):
     """Свежие упавшие запуски workflow: [(run_id, created_iso, url)] по возрасту."""
     url = ("https://api.github.com/repos/%s/actions/workflows/%s/runs"
-           "?status=failure&per_page=6" % (REPO, workflow))
+           "?status=completed&per_page=20" % (REPO, workflow))
     try:
         data = http_json(url, TOKEN)
     except Exception as e:
@@ -129,6 +135,10 @@ def failed_runs(workflow):
     now = datetime.now(timezone.utc)
     out = []
     for r in data.get("workflow_runs", []):
+        # cancelled/action_required НЕ считаем сбоем: heartbeat с concurrency-группой
+        # регулярно отменяет старые циклы — это штатно, а не поломка.
+        if (r.get("conclusion") or "") not in ("failure", "timed_out", "startup_failure"):
+            continue
         try:
             dt = datetime.fromisoformat((r.get("created_at") or "").replace("Z", "+00:00"))
         except ValueError:
@@ -285,7 +295,11 @@ def telegram(text):
 
 def diagnose(run_id, workflow, created, url):
     print("ИИ-доктор: разбираю %s #%s (%s)" % (workflow, run_id, created[:16]))
-    snippet = run_log_snippet(run_id)
+    try:
+        snippet = run_log_snippet(run_id)
+    except Exception as e:
+        print("ИИ-доктор: лог run %s не получен (%s), попробую в следующем цикле" % (run_id, e))
+        return None
     if not snippet:
         print("ИИ-доктор: лог пуст/недоступен, пропускаю")
         return None
@@ -341,6 +355,8 @@ def main():
             if key in done:
                 continue
             res = diagnose(run_id, wf, created, url)
+            if res is None:
+                continue  # лог пуст/недоступен — НЕ помечаем done, ретрай в следующем цикле
             done[key] = int(time.time())
             save_state(state)
             fixed += 1

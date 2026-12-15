@@ -202,7 +202,8 @@ def features_of(c, asn_hist, tspu, asn_map):
         elif port not in TLS_PORTS:
             v[9] = 1.0
     v[10] = min(1.0, asn_hist.get(asn, 0) / 10.0)
-    v[11] = min(1.0, tspu.get(asn.lstrip("AS"), tspu.get(asn, 0)) / 100.0)
+    a = asn[2:] if asn.upper().startswith("AS") else asn
+    v[11] = min(1.0, tspu.get(a, tspu.get(asn, 0)) / 100.0)
     v[12] = 1.0 if sni_of(raw) in bs.BLOCKED_SNI_HOSTS else 0.0
     v[13] = 1.0 if info.get("hosting") else 0.0
     return v
@@ -396,7 +397,7 @@ def main():
     mean, std, w, b = fit(x, y)
     p = [predict(mean, std, w, b, v) for v in x]
     q = auc(y, p)
-    print("Качество на истории (AUC): %.2f (0.5 = угадывание, 1.0 = идеал)." % q)
+    print("Качество на обучении (train_auc): %.2f (0.5 = угадывание, 1.0 = идеал)." % q)
 
     scores = {k: {"risk": int(round(100 * pi)), "y": yi} for k, yi, pi in zip(keys, y, p)}
     high = sum(1 for r in scores.values() if r["risk"] >= HIGH_RISK)
@@ -408,14 +409,14 @@ def main():
         with open(WEIGHTS_FILE, "w", encoding="utf-8") as f:
             json.dump({"version": 1, "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                        "features": list(FEATURES), "mean": mean, "std": std, "w": w, "b": b,
-                       "trained_on": n, "positives": pos, "auc": round(q, 3)}, f, ensure_ascii=False, indent=1)
+                       "trained_on": n, "positives": pos, "train_auc": round(q, 3)}, f, ensure_ascii=False, indent=1)
     except OSError as e:
         print("Веса не записаны: %s" % e)
     try:
         with open(SCORES_FILE, "w", encoding="utf-8") as f:
             json.dump({"updated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                        "model": "logreg-v1", "trained_on": n, "positives": pos,
-                       "auc": round(q, 3), "scores": scores}, f, ensure_ascii=False)
+                       "train_auc": round(q, 3), "scores": scores}, f, ensure_ascii=False)
     except OSError as e:
         print("Оценки не записаны: %s" % e)
 
@@ -427,7 +428,7 @@ def main():
                     datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), report))
         except OSError as e:
             print("Отчёт ИИ не записан: %s" % e)
-        print("Groq-отчёт:\n%s" % report)
+        print("AI-отчёт:\n%s" % report)
         send_telegram("🤖 KoteitoVPN, отчёт риск-модели (AUC %.2f):\n\n%s" % (q, report))
 
     maybe_alert(scores, n)

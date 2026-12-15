@@ -19,6 +19,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -40,6 +41,8 @@ MODELS = [
 ]
 MAX_ALT_MODELS = 3
 MAX_TOKENS = 1200
+# Внутренний дедлайн перебора моделей: 12 мин из 15-минутного таймаута workflow.
+DEADLINE_SEC = 720
 USER_AGENT = "KoteitoVPN-ai-advisor"
 VARIANTS = ("run", "v1", "v1+gateway")
 
@@ -98,11 +101,19 @@ def summarize(links):
 
 
 def read_ooni():
+    """Сводка OONI (несколько чисел), а не сырой JSON-срез."""
     try:
         with open(os.path.join(OUT, "ooni_censorship_index.json"), "r", encoding="utf-8") as f:
-            return f.read()[:1500]
+            data = json.load(f)
+        if isinstance(data, dict):
+            keep = ("country", "test_name", "pressure_percent", "measurements",
+                    "anomaly", "confirmed", "updated_utc")
+            summary = {k: data.get(k) for k in keep if data.get(k) is not None}
+            if summary:
+                return summary
     except Exception:
-        return "нет данных"
+        pass
+    return "нет данных"
 
 
 def short(text, n=120):
@@ -247,8 +258,13 @@ def validate(raw, stats):
         data = json.loads(m.group(0))
     except Exception:
         return None
+    if not isinstance(data, dict):
+        return None
     rules = []
-    for r in data.get("rules", [])[:8]:
+    rules_raw = data.get("rules")
+    if not isinstance(rules_raw, list):
+        rules_raw = []
+    for r in rules_raw[:8]:
         try:
             field, value, weight = str(r["field"]), str(r["value"]), int(r["weight"])
         except Exception:
@@ -302,28 +318,35 @@ def main():
         errors.append("каталог: %s" % e)
         print("Каталог недоступен, пробуем модели из списка: %s" % e)
 
-    raw = None
+    start = time.time()
+    advice = None
     for model in models:
+        if time.time() - start > DEADLINE_SEC:
+            errors.append("исчерпан внутренний дедлайн %d с" % DEADLINE_SEC)
+            break
         for variant in VARIANTS:
             try:
                 raw = ask_model(account, token, model, variant, payload)
                 print("Модель ответила: %s (способ %s)" % (model, variant))
-                break
+                advice = validate(raw, stats)
+                if advice:
+                    break
+                errors.append("%s [%s]: ответ не прошёл проверку: %s"
+                              % (model.split("/")[-1], variant, short(raw, 160)))
             except Exception as e:
                 errors.append("%s [%s]: %s" % (model.split("/")[-1], variant, e))
-        if raw is not None:
+        if advice:
             break
-    if raw is None:
-        fail("модель не ответила.\n%s" % "\n".join(errors))
-        return
-
-    advice = validate(raw, stats)
     if advice is None:
-        fail("ответ модели не прошёл проверку: " + short(raw, 200))
+        fail("модель не дала корректный ответ.\n%s" % "\n".join(errors))
         return
 
-    with open(os.path.join(OUT, "ai_advice.json"), "w", encoding="utf-8") as f:
+    os.makedirs(OUT, exist_ok=True)
+    advice_path = os.path.join(OUT, "ai_advice.json")
+    tmp = advice_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(advice, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, advice_path)
     lines = ["🤖 ИИ-советник", advice["comment"] or "без комментария"]
     for r in advice["rules"]:
         lines.append("%+d  %s = %s" % (r["weight"], r["field"], r["value"]))
