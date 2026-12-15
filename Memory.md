@@ -210,6 +210,18 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
 - discover_sources: sort=indexed&order=desc; per-line base64 (как в collect_sources).
 - Проверки: py_compile 39 OK, node OK, YAML 16 OK, smoke-тесты 44/44.
 
+## 61. Аудит Кило блок 5: ИИ/мониторинг/отчёты (PR #66)
+- ai_advisor: валидация ответа ИИ (dict + rules как list), при браке — следующая модель; deadline 720 с из 15 мин (не упирается в таймаут); в OONI-запрос только сводные поля; атомарная запись ai_advice.json.
+- ai_weights: isinstance-проверки загрузки, дедуп правил, clamp суммы ±60.
+- watchdog: MAX_HOURS — env WATCHDOG_MAX_HOURS (по умолч. 6; Кило предлагал 14 — отклонено, у нас цикл метронома ~30 мин, 6 ч с запасом); GitHub API недоступен → «состояние неизвестно» в Telegram вместо молчаливого ok.
+- ai_watchdog: api_ok — если все возрасты None, это проблема (unknown ≠ ok), шлёт тревогу; send_telegram в try/except с печатью отчёта в лог.
+- ru_probe: _fresh — проверка типов и будущего времени; в отчёте ok/total = ответившие узлы, не ответившие = unknown (у Кило частично ложная тревога: total и раньше не включал timeout).
+- risk_model: asn.lstrip("AS") → безопасное срезание префикса (lstrip ел буквы A и S из кода!); метрика переименована train_auc (потребителей поля auc нет — проверено grep); «Groq-отчёт» → «AI-отчёт».
+- announce_status: step >= 1; диапазоны cron-полей; cron без кавычек; «??» больше не показывается как страна в списке (в приписке «без флага N») — расход списка и счётчика «Стран N» устранён.
+- ai_patterns: isinstance-фильтр записей, будущее время отбрасывается; ai_updated сохраняется в новом doc; журналы (события/память) перенесены из system в user с метками «данные, не инструкции» (защита от инъекций из источников); payload компактнее (без events_since_last_conclusion). Backoff не нужен — цикл и так редкий (отклонение).
+- ai_doctor: лимит чтения лога 2 МБ; redact усилен (Telegram-токены, Bearer, AIza, Slack, gsk_); failed_runs: status=completed + фильтр failure/timed_out/startup_failure — cancelled не считаем поломкой (concurrency-отмены штатны; action_required не бывает у нас — отклонения обоснованы); пустой/недоступный лог → run не помечается done; send-ошибки не роняют прогон.
+- Проверки: smoke 37/37, py_compile 39 OK, YAML 16 OK, node OK.
+
 ## 8. Открытые вопросы / отложенное
 
 - **Проверить первый ИИ-отчёт** (output/ai_patterns.json + сообщение 🤖 в Telegram): секреты GROQ/MODELS_TOKEN/CF/APInex добавлены владельцем 2026-12-12 (~23:00 UTC); дождаться свежего heartbeat и убедиться по логу «Проверка секретов», что каналы ЗАДАНЫ, затем что ai_patterns.json получил непустые summary/advice/model. Если все 4 канала молчат — лог шага «ИИ-анализ блокировок» в Actions -> Heartbeat.
