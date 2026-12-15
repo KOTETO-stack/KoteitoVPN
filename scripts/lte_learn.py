@@ -13,8 +13,9 @@ import os
 import re
 from collections import defaultdict
 
-SRC = "lte_results.txt"
-OUT = "data/lte_learn.json"
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(_ROOT, "lte_results.txt")
+OUT = os.path.join(_ROOT, "data", "lte_learn.json")
 RECENT_DAYS = 5      # «недавние» = последние N дней, в которых были замеры
 MIN_N = 4            # значения признака с меньшим числом замеров не показываем
 PRIOR = 3.0          # сила сглаживания: малые выборки тянутся к общей доле зелёных

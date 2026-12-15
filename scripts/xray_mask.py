@@ -50,18 +50,29 @@ def main():
         # вход отсутствует или битый: не роняем сборку, отдаём пустой список дальше по цепочке
         print(f"geo_configs.json не читается ({e}), маскировка пропущена, на выходе пустой список")
         configs = []
-        with open(OUT_FILE, "w", encoding="utf-8") as f:
+        tmp = OUT_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(configs, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, OUT_FILE)
         return
 
+    skipped = 0
     for c in configs:
         try:
             c["raw"] = mask_uri(c["raw"])
-        except Exception:
-            pass
+        except Exception as e:
+            # строка без "://" и т.п.: НЕ пропускаем молча — считаем и показываем
+            skipped += 1
+            raw = c.get("raw") if isinstance(c, dict) else None
+            head = raw.split("#", 1)[0][:60] if isinstance(raw, str) else "?"
+            print(f"маскирование не удалось для {head!r} ({e}) — остаётся без fp=chrome")
+    if skipped:
+        print(f"ВНИМАНИЕ: не маскировано {skipped} конфигов")
 
-    with open(OUT_FILE, "w", encoding="utf-8") as f:
+    tmp = OUT_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(configs, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, OUT_FILE)
 
     print(f"Замаскировано конфигов: {len(configs)}")
 

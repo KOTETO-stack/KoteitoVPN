@@ -79,6 +79,7 @@ def load_lte():
     res = {}
     if not os.path.exists(LTE_FILE):
         return res
+    today = datetime.now(timezone(timedelta(hours=3))).date()
     with open(LTE_FILE, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
@@ -92,6 +93,8 @@ def load_lte():
                 d = datetime.strptime(m.group(1), "%Y-%m-%d").date()
             except ValueError:
                 continue
+            if d > today:
+                continue  # дата из будущего — мусор, иначе сервер навечно "зелёный/измеренный"
             res.setdefault(parts[2].strip().lower(), []).append((d, parts[1].strip().upper() == "G"))
     return res
 
@@ -126,6 +129,17 @@ def apply(groups, configs, max_servers):
             inf["country"] = c.get("country_code", "??")
             meta[base] = (c, inf)
 
+    # В state.json храним ТОЛЬКО host:port, не полные ссылки (в base живут uuid/пароли).
+    addr_base = {}
+    for b, (_c, _inf) in meta.items():
+        addr_base.setdefault(_inf["addr"], b)
+    prev = []
+    for e in load_state():
+        if e in meta:
+            prev.append(e)            # старый формат (полный base): читаем, но больше не сохраняем
+        elif e in addr_base:
+            prev.append(addr_base[e])
+
     def measured(addr, days):
         return any((today - d).days <= days for d, _ in lte.get(addr, []))
 
@@ -158,7 +172,7 @@ def apply(groups, configs, max_servers):
         return inf["addr"] not in CONTROLS and not measured(inf["addr"], SKIP_DAYS)
 
     kept = 0
-    for b in load_state():
+    for b in prev:
         if b in meta and b not in chosen and usable(b) and len(chosen) < EXPLORE_TOTAL \
                 and cnt_cls.get(meta[b][1]["cls"], 0) < quota[meta[b][1]["cls"]]:
             take(b)
@@ -201,7 +215,8 @@ def apply(groups, configs, max_servers):
 
     try:
         with open(STATE_FILE, "w", encoding="utf-8") as f:
-            json.dump({"chosen": chosen}, f, ensure_ascii=False)
+            # только адреса: без uuid/паролей
+            json.dump({"chosen_addrs": [meta[b][1]["addr"] for b in chosen]}, f, ensure_ascii=False)
         lines = ["# Экспериментальные серверы (наверху каждой подписки). Замерь на LTE за одну сессию,",
                  "# пришли боту и зелёные, и красные. Замеренные уйдут, на их место придут новые.",
                  "# Формат: роль | адрес | класс (протокол, защита, транспорт) | страна | название"]

@@ -68,10 +68,16 @@ RE_HOSTS = re.compile(r"^(?:0\.0\.0\.0|127\.0\.0\.1)\s+\*?\.?([a-z0-9.-]+)")
 RE_DOMAIN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
 
+MAX_FETCH_BYTES = 20_000_000  # страховка от гигантского или битого источника
+
+
 def fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "KoteitoVPN-adblock"})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-        return resp.read().decode("utf-8", errors="ignore")
+        data = resp.read(MAX_FETCH_BYTES + 1)
+    if len(data) > MAX_FETCH_BYTES:
+        raise ValueError("список больше 20 МБ — источник отброшен")
+    return data.decode("utf-8", errors="ignore")
 
 
 def valid_domain(d):
@@ -85,14 +91,16 @@ def parse_lines(text, blocked, exceptions, src_name):
         line = line.strip()
         if not line or line[0] in "!#[" :
             continue
-        if "$" in line or "/" in line:
-            continue  # модификаторы и path-правила клиенты читают плохо — пропускаем
+        # СНАЧАЛА исключения: строка вида @@||domain^$important содержит "$",
+        # но это исключение — терять его нельзя, иначе домен останется заблокирован.
         m = RE_ADGUARD_EXC.match(line)
         if m:
             d = m.group(1)
             if valid_domain(d):
                 exceptions.add(d)
             continue
+        if "$" in line or "/" in line:
+            continue  # модификаторы и path-правила клиенты читают плохо — пропускаем
         m = RE_ADGUARD_BLOCK.match(line)
         if m:
             d = m.group(1)
@@ -147,8 +155,10 @@ def write_txt(domains):
         "",
     ]
     lines += [f"+.{d}" for d in domains]
-    with open(OUT_TXT, "w", encoding="utf-8") as f:
+    tmp = OUT_TXT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
+    os.replace(tmp, OUT_TXT)
     print(f"[adblock] {OUT_TXT}: {len(domains)} правил")
 
 
@@ -163,9 +173,22 @@ def write_srs(domains):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(payload, f)
-        subprocess.run([sb, "rule-set", "compile", path, "-o", OUT_SRS],
-                       check=True, timeout=180,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        # Компилируем во временный файл: старый .srs заменяем только при успехе,
+        # иначе txt и srs разойдутся (txt новый, srs вчерашний).
+        tmp_srs = OUT_SRS + ".tmp"
+        try:
+            proc = subprocess.run([sb, "rule-set", "compile", path, "-o", tmp_srs],
+                                  timeout=180, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.PIPE, text=True)
+            if proc.returncode != 0:
+                print(f"[adblock] sing-box compile ошибка: {(proc.stderr or '').strip()[:200]} — .srs не трогаем")
+                return
+            os.replace(tmp_srs, OUT_SRS)
+        finally:
+            try:
+                os.unlink(tmp_srs)
+            except OSError:
+                pass
         print(f"[adblock] {OUT_SRS}: скомпилирован ({os.path.getsize(OUT_SRS)} байт)")
     finally:
         try:

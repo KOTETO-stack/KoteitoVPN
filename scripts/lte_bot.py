@@ -905,18 +905,34 @@ def process(token=None):
     servers = load_servers()
     outbox = []
     state["archive_add"] = []
-    max_id = state.get("offset", 0) - 1
+    try:
+        max_id = int(state.get("offset", 0)) - 1
+    except (TypeError, ValueError):
+        max_id = -1
     for u in updates:
-        max_id = max(max_id, int(u.get("update_id", 0)))
+        if not isinstance(u, dict):
+            print("lte_bot: пропущен update неожиданного типа (не dict).")
+            continue
+        try:
+            _uid_int = int(u.get("update_id", 0) or 0)
+        except (TypeError, ValueError):
+            _uid_int = 0
+        max_id = max(max_id, _uid_int)
         uid = u.get("update_id")
         if from_webhook and uid is not None:
-            seen = state.setdefault("seen_updates", [])
+            try:
+                seen = [int(x) for x in state.setdefault("seen_updates", [])]
+            except (TypeError, ValueError):
+                seen = []
+            state["seen_updates"] = seen
             if uid in seen:
                 print("lte_bot: сообщение %s уже обработано, пропускаю." % uid)
                 continue
             seen.append(uid)
             del seen[:-100]
         msg = u.get("message") or {}
+        if not isinstance(msg, dict):
+            msg = {}
         frm = str((msg.get("from") or {}).get("id", ""))
         chat = (msg.get("chat") or {}).get("id")
         text = msg.get("text") or msg.get("caption") or ""
@@ -946,7 +962,10 @@ def process(token=None):
         if rep_reply:
             outbox.append({"chat_id": chat, "text": rep_reply})
             continue
-        when = datetime.fromtimestamp(int(msg.get("date", 0)) or datetime.now(TZ).timestamp(), TZ)
+        try:
+            when = datetime.fromtimestamp(int(msg.get("date", 0)) or datetime.now(TZ).timestamp(), TZ)
+        except (TypeError, ValueError, OSError, OverflowError):
+            when = datetime.now(TZ)
         # дата из сообщения может быть подделана клиентом: будущие даты ломают чистку по возрасту
         when = min(when, datetime.now(TZ))
         try:

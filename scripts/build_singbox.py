@@ -96,7 +96,7 @@ def _transport(q):
         return None, False
     if t in UNSUPPORTED_TRANSPORTS:
         return None, True
-    path = urllib.parse.unquote(q.get("path", "")) or "/"
+    path = q.get("path", "") or "/"  # parse_qsl уже раскодировал %XX — второй unquote портит пути
     host = q.get("host", "")
     if t == "ws":
         tr = {"type": "ws", "path": path}
@@ -104,7 +104,7 @@ def _transport(q):
             tr["headers"] = {"Host": host}
         return tr, False
     if t == "grpc":
-        return {"type": "grpc", "service_name": urllib.parse.unquote(q.get("servicename", ""))}, False
+        return {"type": "grpc", "service_name": q.get("servicename", "")}, False
     if t == "httpupgrade":
         tr = {"type": "httpupgrade", "path": path}
         if host:
@@ -120,7 +120,7 @@ def _tls(q, host, frag, rec):
     tls = {"enabled": True, "server_name": sni or host}
     if _flag(q.get("insecure", "")) or _flag(q.get("allowinsecure", "")):
         tls["insecure"] = True
-    alpn = [a.strip() for a in urllib.parse.unquote(q.get("alpn", "")).split(",")]
+    alpn = [a.strip() for a in q.get("alpn", "").split(",")]
     alpn = [a for a in alpn if a in VALID_ALPN]
     if alpn:
         tls["alpn"] = alpn
@@ -290,8 +290,26 @@ def build():
             log("sing-box подписка %s: серверов нет, файл не перезаписан" % name)
             continue
         path = os.path.join(OUT_DIR, name)
-        with open(path, "w", encoding="utf-8") as f:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump({"outbounds": outbounds}, f, ensure_ascii=False, indent=1)
+        sb = shutil.which("sing-box")
+        checked = None
+        if sb:
+            try:
+                checked = subprocess.run([sb, "check", "-c", tmp], capture_output=True, text=True,
+                                         timeout=CHECK_TIMEOUT_S)
+            except Exception as e:
+                log("sing-box подписка %s: итоговая проверка не выполнена (%s) — файл сохранён" % (name, e))
+            if checked is not None and checked.returncode != 0:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                log("sing-box подписка %s: итоговая проверка НЕ прошла, файл не сохранён: %s"
+                    % (name, ((checked.stderr or checked.stdout or "").strip().splitlines() or ["?"])[-1][:160]))
+                continue
+        os.replace(tmp, path)
         log("sing-box подписка %s (fragment=%s, record_fragment=%s): %d серверов "
             "(TLS-блок %d, без него %d, пропущено %d: xhttp и без адреса, не принято sing-box %d)"
             % (name, frag, rec, len(outbounds), stat["frag"], stat["plain"], stat["skip"], stat["bad"]))

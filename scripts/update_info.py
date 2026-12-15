@@ -258,7 +258,7 @@ def build_block(info, now_str):
     L += ["### Приоритет стран", ""]
     countries = info["country_priority"].get("countries", {})
     ranked = sorted(((cc, v) for cc, v in countries.items() if v.get("quality") is not None),
-                    key=lambda kv: -kv[1].get("bonus_ms", 0))
+                    key=lambda kv: -(kv[1].get("bonus_ms") or 0))
     if ranked:
         L += ["Считается из данных, не вручную: ответ российских узлов, доля серверов в списках РКН и в сетях "
               "ТСПУ. Бонус плюсом ускоряет страну в сортировке, минус замедляет.", "",
@@ -266,8 +266,8 @@ def build_block(info, now_str):
               "|---|---|---|---|---|---|---|"]
         for cc, v in ranked:
             L.append("| %s | %+.1f | %.2f | %d | %d | %d%% | %d%% |" % (
-                country_name(cc), v.get("bonus_ms", 0), v.get("quality", 0), v.get("servers", 0),
-                v.get("probed", 0), round(100 * v.get("rkn_share", 0)), round(100 * v.get("tspu_share", 0))))
+                country_name(cc), v.get("bonus_ms") or 0, v.get("quality", 0), v.get("servers") or 0,
+                v.get("probed") or 0, round(100 * (v.get("rkn_share") or 0)), round(100 * (v.get("tspu_share") or 0))))
     else:
         L.append("Данных пока мало, бонусов нет.")
     L.append("")
