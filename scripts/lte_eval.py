@@ -69,11 +69,11 @@ def load_json(path):
 def load_measurements():
     rows = []
     try:
-        f = open(LTE_FILE, "r", encoding="utf-8")
+        fh = open(LTE_FILE, "r", encoding="utf-8")
     except OSError:
         return rows
-    with f:
-        for line in f:
+    with fh:
+        for line in fh:
             line = line.strip()
             m = TS.match(line)
             if not m:
@@ -89,11 +89,11 @@ def load_measurements():
 def load_rkn_ranges(path=RKN_FILE):
     ranges = []
     try:
-        f = open(path, "r", encoding="utf-8")
+        fh = open(path, "r", encoding="utf-8")
     except OSError:
         return None
-    with f:
-        for line in f:
+    with fh:
+        for line in fh:
             s = line.strip().split("#", 1)[0].strip()
             if not s:
                 continue
