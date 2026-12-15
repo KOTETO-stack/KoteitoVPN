@@ -29,17 +29,7 @@
       "field": "security",
       "value": "none",
       "weight": -5
-    },
-    {
-      "field": "port",
-      "value": "8443",
-      "weight": -2
-    },
-    {
-      "field": "country",
-      "value": "🇷🇺",
-      "weight": -1
     }
   ],
-  "comment": "Пользователям в России рекомендуется использовать vless и tls на порту 443, но избегать hysteria2 и не безопасных соединений"
+  "comment": "Протокол vless и порт 443 имеют высокий приоритет, а hysteria2 имеет низкий приоритет"
 }
