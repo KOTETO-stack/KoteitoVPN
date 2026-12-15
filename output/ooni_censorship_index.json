@@ -2,84 +2,92 @@
   "country": "RU",
   "test_name": "web_connectivity",
   "pressure_percent": 32.1,
-  "measurements": 789216,
-  "anomaly": 219234,
-  "confirmed": 33846,
+  "measurements": 795578,
+  "anomaly": 220884,
+  "confirmed": 34158,
   "since": "2026-12-12",
   "until": "2026-12-16",
-  "updated_utc": "2026-12-15T15:40:27+00:00",
+  "updated_utc": "2026-12-15T16:17:35+00:00",
   "operators": [
     {
       "asn": "AS39028",
       "name": "ЭР-Телеком (Дом.ру)",
-      "measurements": 120154,
-      "anomaly": 12143,
-      "confirmed": 25247,
+      "measurements": 121910,
+      "anomaly": 12325,
+      "confirmed": 25540,
       "pressure": 31.1
     },
     {
       "asn": "AS12389",
       "name": "Ростелеком",
-      "measurements": 74927,
-      "anomaly": 25238,
+      "measurements": 75711,
+      "anomaly": 25419,
       "confirmed": 1,
-      "pressure": 33.7
+      "pressure": 33.6
     },
     {
       "asn": "AS25513",
       "name": "МГТС",
-      "measurements": 33197,
-      "anomaly": 12371,
-      "confirmed": 60,
+      "measurements": 33596,
+      "anomaly": 12510,
+      "confirmed": 61,
       "pressure": 37.4
     },
     {
       "asn": "AS42610",
       "name": "Ростелеком (NCNET)",
-      "measurements": 30061,
-      "anomaly": 8959,
+      "measurements": 30467,
+      "anomaly": 9026,
       "confirmed": 0,
-      "pressure": 29.8
+      "pressure": 29.6
     },
     {
       "asn": "AS8402",
       "name": "Билайн (Корбина)",
-      "measurements": 25893,
-      "anomaly": 8759,
+      "measurements": 26063,
+      "anomaly": 8809,
       "confirmed": 41,
       "pressure": 34.0
     },
     {
       "asn": "AS8359",
       "name": "МТС",
-      "measurements": 22989,
-      "anomaly": 9049,
+      "measurements": 23090,
+      "anomaly": 9080,
       "confirmed": 102,
       "pressure": 39.8
     },
     {
       "asn": "AS31200",
       "name": "Новотелеком",
-      "measurements": 19864,
-      "anomaly": 5362,
+      "measurements": 19893,
+      "anomaly": 5377,
       "confirmed": 10,
-      "pressure": 27.0
+      "pressure": 27.1
     },
     {
       "asn": "AS12714",
       "name": "MEGAFON-AS PJSC MegaFon",
-      "measurements": 17031,
-      "anomaly": 5958,
+      "measurements": 17097,
+      "anomaly": 5974,
       "confirmed": 13,
-      "pressure": 35.1
+      "pressure": 35.0
     },
     {
       "asn": "AS197078",
       "name": "Ярнет",
-      "measurements": 16511,
-      "anomaly": 3039,
+      "measurements": 16549,
+      "anomaly": 3051,
       "confirmed": 6,
-      "pressure": 18.4
+      "pressure": 18.5
+    },
+    {
+      "asn": "AS35807",
+      "name": "SkyNet (СПб)",
+      "measurements": 11252,
+      "anomaly": 3431,
+      "confirmed": 1,
+      "pressure": 30.5
     },
     {
       "asn": "AS34533",
@@ -90,27 +98,19 @@
       "pressure": 37.2
     },
     {
-      "asn": "AS35807",
-      "name": "SkyNet (СПб)",
-      "measurements": 11227,
-      "anomaly": 3424,
-      "confirmed": 1,
-      "pressure": 30.5
-    },
-    {
-      "asn": "AS51659",
-      "name": "ASBAXET LLC Baxet",
-      "measurements": 10383,
-      "anomaly": 495,
-      "confirmed": 0,
-      "pressure": 4.8
+      "asn": "AS31213",
+      "name": "MF-NWGSM-AS PJSC MegaFon",
+      "measurements": 10426,
+      "anomaly": 4934,
+      "confirmed": 166,
+      "pressure": 48.9
     }
   ],
   "blocking_types": {
-    "http-failure": 154311,
-    "dns": 74467,
-    "tcp_ip": 19706,
-    "http-diff": 3488
+    "http-failure": 155473,
+    "dns": 75028,
+    "tcp_ip": 19868,
+    "http-diff": 3521
   },
   "asn_names": {
     "AS39028": "ЭР-Телеком (Дом.ру)",
@@ -126,6 +126,7 @@
     "AS197078": "Ярнет",
     "AS51659": "ASBAXET LLC Baxet",
     "AS12714": "MEGAFON-AS PJSC MegaFon",
-    "AS34533": "ESAMARA-AS JSC \"ER-Telecom Holding\""
+    "AS34533": "ESAMARA-AS JSC \"ER-Telecom Holding\"",
+    "AS31213": "MF-NWGSM-AS PJSC MegaFon"
   }
 }
