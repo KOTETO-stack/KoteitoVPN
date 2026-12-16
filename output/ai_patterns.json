@@ -1,17 +1,16 @@
 {
- "updated": 1797444209,
+ "updated": 1797446390,
  "fingerprint": "f529cc8b3d8cfdc2",
- "trend": "проверено: 592 (+8), заблокировано: 30 (+1); список плохих сетей не изменился",
+ "trend": "проверено: 589 (-3), заблокировано: 26 (-4); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 11976,
-  "rkn_pool_flagged": 44,
-  "tspu_pool_flagged": 221,
+  "rkn_pool_flagged": 42,
+  "tspu_pool_flagged": 218,
   "site_checked": 220,
-  "site_deep_blocked": 127,
+  "site_deep_blocked": 125,
   "owner_reports": 0
  },
  "blocked_keys": [
-  "104.105.78.166:63409",
   "104.18.36.242:443",
   "129.146.138.113:58",
   "134.185.81.5:47881",
@@ -29,21 +28,18 @@
   "206.206.78.36:443",
   "38.180.107.86:443",
   "38.180.207.237:443",
-  "3h-unitedstates1.09vpn.com:80",
   "45.194.66.177:443",
   "5.255.121.5:443",
   "51.68.34.78:20275",
   "69.48.201.136:30016",
   "72.56.41.134:443",
-  "82.202.180.133:443",
   "82.26.79.192:20115",
   "95.215.108.39:443",
   "fin7.starmy.store:443",
-  "journal14.pocketfern.top:443",
-  "news.cityguide.site:443"
+  "journal14.pocketfern.top:443"
  ],
- "checked": 592,
- "blocked": 30,
+ "checked": 589,
+ "blocked": 26,
  "bad_asns": [],
  "bad_ports": [],
  "bad_protos": [],
@@ -51,5 +47,5 @@
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "medium",
  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
- "ai_updated": 1797442037
+ "ai_updated": 1797446395
 }
