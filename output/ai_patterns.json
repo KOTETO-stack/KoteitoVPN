@@ -1,17 +1,16 @@
 {
- "updated": 1797482451,
+ "updated": 1797484591,
  "fingerprint": "f529cc8b3d8cfdc2",
- "trend": "проверено: 598 (+0), заблокировано: 24 (+0); список плохих сетей не изменился",
+ "trend": "проверено: 595 (-3), заблокировано: 23 (-1); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 11976,
-  "rkn_pool_flagged": 46,
-  "tspu_pool_flagged": 226,
+  "rkn_pool_flagged": 47,
+  "tspu_pool_flagged": 227,
   "site_checked": 220,
-  "site_deep_blocked": 91,
+  "site_deep_blocked": 93,
   "owner_reports": 0
  },
  "blocked_keys": [
-  "104.18.36.242:443",
   "134.185.81.5:47881",
   "136.148.222.188:443",
   "144.31.119.0:443",
@@ -36,8 +35,8 @@
   "fin7.starmy.store:443",
   "journal14.pocketfern.top:443"
  ],
- "checked": 598,
- "blocked": 24,
+ "checked": 595,
+ "blocked": 23,
  "bad_asns": [],
  "bad_ports": [],
  "bad_protos": [],
@@ -45,5 +44,5 @@
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "medium",
  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
- "ai_updated": 1797480268
+ "ai_updated": 1797484596
 }
