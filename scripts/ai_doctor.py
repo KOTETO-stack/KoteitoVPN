@@ -51,6 +51,13 @@ GHM_MODELS = ("openai/gpt-4o-mini", "meta/Llama-3.3-70B-Instruct")
 CF_URL_TMPL = "https://api.cloudflare.com/client/v4/accounts/%s/ai/v1/chat/completions"
 CF_MODELS = ("@cf/meta/llama-3.3-70b-instruct-fp8-fast",)
 
+# Универсальный слот (4-й в цепочке): настраивается через секреты AI_BASE_URL, AI_API_KEY, AI_MODEL.
+# РЕКОМЕНДУЕМО: OpenRouter — стабильный бесплатный тир, лучшая бесплатная модель.
+#   AI_BASE_URL=https://openrouter.ai/api/v1/chat/completions
+#   AI_API_KEY=sk-or-v1-... (бесплатный ключ с openrouter.ai/keys)
+#   AI_MODEL=nvidia/nemotron-3-ultra
+# Nemotron 3 Ultra (NVIDIA) — равна/ближе всего к Claude Sonnet по рассуждениям и коду.
+
 WORKFLOWS = ("collect_and_test.yml", "build_subscription.yml")
 
 ERROR_MARKERS = (
