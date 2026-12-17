@@ -52,9 +52,14 @@ GHM_MODELS = ("openai/gpt-4o-mini", "meta/Llama-3.3-70B-Instruct")
 CF_URL_TMPL = "https://api.cloudflare.com/client/v4/accounts/%s/ai/v1/chat/completions"
 CF_MODELS = ("@cf/meta/llama-3.3-70b-instruct-fp8-fast",)
 
-# ПЛАН Г: универсальный канал — любой OpenAI-совместимый провайдер (APInex и т.п.):
-# секреты AI_BASE_URL (полный .../chat/completions), AI_API_KEY, AI_MODEL (можно список
-# через запятую — попробуются по порядку; пример APInex: free/claude-sonnet-4.6,free/deepseek-v4.1-flash).
+# ПЛАН Г: универсальный канал — любой OpenAI-совместимый провайдер (OpenRouter, APInex и т.п.):
+# секреты AI_BASE_URL (полный .../chat/completions), AI_API_KEY, AI_MODEL (одна модель).
+# РЕКОМЕНДУЕМО (OpenRouter — стабильный бесплатный тир, лучшая бесплатная модель):
+#   AI_BASE_URL=https://openrouter.ai/api/v1/chat/completions
+#   AI_API_KEY=sk-or-v1-... (бесплатный ключ с openrouter.ai/keys)
+#   AI_MODEL=nvidia/nemotron-3-ultra
+# Nemotron 3 Ultra (NVIDIA) — равна/ближе всего к Claude Sonnet по рассуждениям и коду.
+# Пример APInex (неофициальный, может отключиться): free/claude-sonnet-4.6,free/deepseek-v4.1-flash
 AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
 AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_MODELS = tuple(m.strip() for m in os.environ.get("AI_MODEL", "").split(",") if m.strip())

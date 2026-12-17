@@ -31,17 +31,23 @@ from ai_weights import describe, ALLOWED_FIELDS, MAX_WEIGHT
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "output")
 
+# Cloudflare Workers AI (основной канал для ai_advisor)
 API_BASE = "https://api.cloudflare.com/client/v4/accounts/%s/ai"
-# по порядку: сначала обычные модели без «рассуждений», потом gpt-oss
-MODELS = [
+CF_MODELS = [
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "@cf/openai/gpt-oss-120b",
     "@cf/openai/gpt-oss-20b",
     "@cf/meta/llama-3.1-8b-instruct",
 ]
 MAX_ALT_MODELS = 3
+
+# Универсальный слот (фоллбэк): OpenRouter / APInex / любой OpenAI-совместимый
+# Настраивается секретами: AI_BASE_URL, AI_API_KEY, AI_MODEL
+AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
+AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
+AI_MODELS = tuple(m.strip() for m in os.environ.get("AI_MODEL", "").split(",") if m.strip())
+
 MAX_TOKENS = 1200
-# Внутренний дедлайн перебора моделей: 12 мин из 15-минутного таймаута workflow.
 DEADLINE_SEC = 720
 USER_AGENT = "KoteitoVPN-ai-advisor"
 VARIANTS = ("run", "v1", "v1+gateway")
@@ -280,6 +286,37 @@ def validate(raw, stats):
     return {"rules": rules, "comment": comment}
 
 
+def ask_universal(model, payload):
+    """Запрос к универсальному слоту (OpenRouter / APInex / любой OpenAI-совместимый)."""
+    if not (AI_BASE_URL and AI_API_KEY):
+        return None
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+    ]
+    body = json.dumps({
+        "model": model,
+        "messages": messages,
+        "temperature": 0.2,
+        "max_tokens": MAX_TOKENS,
+    }).encode("utf-8")
+    req = urllib.request.Request(AI_BASE_URL, data=body, headers={
+        "Content-Type": "application/json",
+        "Authorization": "Bearer %s" % AI_API_KEY,
+        "User-Agent": USER_AGENT,
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=90) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+        text = data["choices"][0]["message"]["content"]
+        if text.startswith("```"):
+            text = text.strip("`").lstrip("json").strip()
+        return text
+    except Exception as e:
+        print("Универсальный слот (%s): %s" % (model, e))
+        return None
+
+
 def main():
     links = read_links(os.path.join(OUT, "subscription.txt"))
     pool = read_links(os.path.join(OUT, "raw_servers.txt"))
@@ -289,11 +326,11 @@ def main():
         return
 
     account, token, missing = get_creds()
-    if missing:
-        fail("не заданы секреты Actions: %s (или они не переданы в шаг запуска в ai_advisor.yml)"
-             % ", ".join(missing))
-        return
-    print("Cloudflare: аккаунт и токен заданы (CF_ACCOUNT_ID, CF_API_TOKEN)")
+    cf_ok = not missing
+    if cf_ok:
+        print("Cloudflare: аккаунт и токен заданы (CF_ACCOUNT_ID, CF_API_TOKEN)")
+    else:
+        print("Cloudflare: секреты НЕ заданы, пробуем универсальный слот")
 
     stats = summarize(pool or links)
     payload = {
@@ -304,39 +341,54 @@ def main():
     }
 
     errors = []
-    models = list(MODELS)
-    try:
-        ids = available_models(account, token)
-        print("Каталог моделей: %d шт." % len(ids))
-        alt = [i for i in ids if i not in models and "instruct" in i.lower()
-               and i.startswith("@cf/meta/llama")][:MAX_ALT_MODELS]
-        if alt:
-            models += alt
-        if ids and not any(m in ids for m in MODELS):
-            errors.append("в каталоге нет ни одной модели из списка")
-    except Exception as e:
-        errors.append("каталог: %s" % e)
-        print("Каталог недоступен, пробуем модели из списка: %s" % e)
-
-    start = time.time()
     advice = None
-    for model in models:
-        if time.time() - start > DEADLINE_SEC:
-            errors.append("исчерпан внутренний дедлайн %d с" % DEADLINE_SEC)
-            break
-        for variant in VARIANTS:
-            try:
-                raw = ask_model(account, token, model, variant, payload)
-                print("Модель ответила: %s (способ %s)" % (model, variant))
+
+    # 1. Сначала Cloudflare Workers AI (если есть секреты)
+    if cf_ok:
+        models = list(CF_MODELS)
+        try:
+            ids = available_models(account, token)
+            print("Каталог моделей CF: %d шт." % len(ids))
+            alt = [i for i in ids if i not in models and "instruct" in i.lower()
+                   and i.startswith("@cf/meta/llama")][:MAX_ALT_MODELS]
+            if alt:
+                models += alt
+        except Exception as e:
+            errors.append("каталог CF: %s" % e)
+
+        start = time.time()
+        for model in models:
+            if time.time() - start > DEADLINE_SEC:
+                errors.append("исчерпан дедлайн CF %d с" % DEADLINE_SEC)
+                break
+            for variant in VARIANTS:
+                try:
+                    raw = ask_model(account, token, model, variant, payload)
+                    print("CF модель ответила: %s (способ %s)" % (model, variant))
+                    advice = validate(raw, stats)
+                    if advice:
+                        break
+                    errors.append("%s [%s]: ответ не прошёл проверку: %s"
+                                  % (model.split("/")[-1], variant, short(raw, 160)))
+                except Exception as e:
+                    errors.append("%s [%s]: %s" % (model.split("/")[-1], variant, e))
+            if advice:
+                break
+
+    # 2. Фоллбэк: универсальный слот (OpenRouter / APInex)
+    if advice is None and AI_BASE_URL and AI_API_KEY and AI_MODELS:
+        print("Пробуем универсальный слот: %s" % ", ".join(AI_MODELS))
+        for model in AI_MODELS:
+            raw = ask_universal(model, payload)
+            if raw:
+                print("Универсальный слот ответил: %s" % model)
                 advice = validate(raw, stats)
                 if advice:
                     break
-                errors.append("%s [%s]: ответ не прошёл проверку: %s"
-                              % (model.split("/")[-1], variant, short(raw, 160)))
-            except Exception as e:
-                errors.append("%s [%s]: %s" % (model.split("/")[-1], variant, e))
-        if advice:
-            break
+                errors.append("%s: ответ не прошёл проверку: %s" % (model, short(raw, 160)))
+            else:
+                errors.append("%s: нет ответа" % model)
+
     if advice is None:
         fail("модель не дала корректный ответ.\n%s" % "\n".join(errors))
         return

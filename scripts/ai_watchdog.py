@@ -56,10 +56,17 @@ HEARTBEAT_HOURS_UTC = (6, 7, 8)   # суточный отчёт «сторож �
 PROBE_TTL_HOURS = 48
 
 CF_RUN_URL = "https://api.cloudflare.com/client/v4/accounts/%s/ai/run/%s"
-AI_MODELS = [
+CF_MODELS = [
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "@cf/meta/llama-3.1-8b-instruct",
 ]
+
+# Универсальный слот (фоллбэк): OpenRouter / APInex / любой OpenAI-совместимый
+# Настраивается секретами: AI_BASE_URL, AI_API_KEY, AI_MODEL
+AI_BASE_URL = os.environ.get("AI_BASE_URL", "").strip()
+AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
+AI_MODELS = tuple(m.strip() for m in os.environ.get("AI_MODEL", "").split(",") if m.strip())
+
 AI_TIMEOUT = 60
 USER_AGENT = "KoteitoVPN-watchdog"
 
@@ -302,10 +309,41 @@ def ask_one(model, system, user):
     return answer
 
 
+def ask_universal(model, system, user):
+    """Запрос к универсальному слоту (OpenRouter / APInex / любой OpenAI-совместимый)."""
+    if not (AI_BASE_URL and AI_API_KEY):
+        return None
+    messages = [
+        {"role": "system", "content": system},
+        {"role": "user", "content": user},
+    ]
+    body = json.dumps({
+        "model": model,
+        "messages": messages,
+        "temperature": 0.2,
+        "max_tokens": 300,
+    }).encode("utf-8")
+    req = urllib.request.Request(AI_BASE_URL, data=body, headers={
+        "Content-Type": "application/json",
+        "Authorization": "Bearer %s" % AI_API_KEY,
+        "User-Agent": USER_AGENT,
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=AI_TIMEOUT) as resp:
+            data = json.loads(resp.read().decode("utf-8", "replace"))
+        text = data["choices"][0]["message"]["content"]
+        if text.startswith("```"):
+            text = text.strip("`").lstrip("json").strip()
+        return text
+    except Exception as e:
+        print("Универсальный слот (%s): %s" % (model, e))
+        return None
+
+
 def ai_comment(stats, problems):
     """Возвращает (комментарий, ошибка). Если ИИ ответил, ошибка пустая."""
-    if not os.environ.get("CF_ACCOUNT_ID", "").strip() or not os.environ.get("CF_API_TOKEN", "").strip():
-        return "", "нет секретов CF_ACCOUNT_ID или CF_API_TOKEN в запуске сторожа"
+    cf_ok = os.environ.get("CF_ACCOUNT_ID", "").strip() and os.environ.get("CF_API_TOKEN", "").strip()
+
     system = (
         "Ты помощник, который следит за автоматической сборкой VPN-подписки. "
         "Отвечай по-русски, не больше 4 коротких предложений: что похоже на причину "
@@ -320,14 +358,26 @@ def ai_comment(stats, problems):
         "собирает основную и вторую подписки."
     )
     errors = []
-    for model in AI_MODELS:
-        try:
-            text = ask_one(model, system, user)
+
+    # 1. Сначала Cloudflare Workers AI (если есть секреты)
+    if cf_ok:
+        for model in CF_MODELS:
+            try:
+                text = ask_one(model, system, user)
+                if text:
+                    return text, ""
+                errors.append("%s: пустой комментарий" % model.split("/")[-1])
+            except Exception as e:
+                errors.append("%s: %s" % (model.split("/")[-1], e))
+
+    # 2. Фоллбэк: универсальный слот (OpenRouter / APInex)
+    if AI_BASE_URL and AI_API_KEY and AI_MODELS:
+        for model in AI_MODELS:
+            text = ask_universal(model, system, user)
             if text:
                 return text, ""
-            errors.append("%s: пустой комментарий" % model.split("/")[-1])
-        except Exception as e:
-            errors.append("%s: %s" % (model.split("/")[-1], e))
+            errors.append("%s: нет ответа" % model)
+
     print("ИИ недоступен: " + " | ".join(errors))
     return "", " | ".join(errors)[:500]
 
