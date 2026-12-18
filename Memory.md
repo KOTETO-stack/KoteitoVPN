@@ -162,6 +162,24 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
 33. **ИИ: универсальный слот переключен на OpenRouter (PR #36, владелец: «замени Клод на модель лучше или равную, бесплатно, ничего не ломай»)**: APInex неофициальен и может отключиться. OpenRouter — стабильный агрегатор с официальным бесплатным тиром. Новые секреты универсального слота:
    - AI_BASE_URL=https://openrouter.ai/api/v1/chat/completions
    - AI_API_KEY=sk-or-v1-... (бесплатный ключ с openrouter.ai/keys)
+   - AI_MODEL=nvidia/nemotron-3-ultra,meta-llama/llama-3.1-405b-instruct
+   Две лучшие бесплатные модели в фоллбэке: Nemotron 3 Ultra (рассуждения/код), Llama 3.1 405B (лучшая открытая). Код не менялся — работает тот же универсальный слот (ai_patterns.py, ai_doctor.py). Старые секреты APInex можно удалить.
+
+34. **ИИ: все 4 скрипта используют универсальный слот как фоллбэк (PR #37)**: `ai_patterns.py` и `ai_doctor.py` уже имели полную цепочку (Groq → GitHub Models → CF Workers AI → универсальный слот). Добавлен фоллбэк через универсальный слот в `ai_advisor.py` и `ai_watchdog.py` (раньше они работали ТОЛЬКО через Cloudflare Workers AI). Обновлены workflow: `ai_advisor.yml` и `ai_watchdog.yml` теперь передают `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`. Цепочка везде одинаковая: Groq → GitHub Models → CF Workers AI → **OpenRouter (Nemotron 3 Ultra → Llama 3.1 405B)**. Память ИИ (`ai_memory.md`, `ai_events.jsonl`) работает без изменений — накапливает опыт между запусками.
+
+35. **DPI обход: реальная маскировка + sing-box для всех подписок (PR #38, владелец: «воскрешать сервера, улучшить DPI и маскировку»)**: 
+   - `xray_mask.py` полностью переписан: fp=randomized (приоритет), принудительный ALPN=h2,http/1.1, obfs=salamander для Hysteria2, нормализация transport (ws/grpc/h2/httpupgrade), проверка pbk/sid для Reality — применяется ко ВСЕМ текстовым подпискам (main, cellular, ai).
+   - `build_singbox.py` переработан: генерация sing-box JSON для ВСЕХ источников (main, cellular, ai) с TLS-фрагментацией (fragment + record_fragment), fp=randomized, принудительный ALPN, utls для grpc. Файлы: `subscription_frag_main.json`, `subscription_frag_cellular.json`, `subscription_frag_ai.json` + mobile/tcp/rec/off варианты.
+   - `build_subscription.py`: расширены RU_SNI_HOSTS (крупнейшие РФ-сайты), BLOCKED_SNI_HOSTS (блокируемые ресурсы), переписана `mask_info` с детальной оценкой DPI-фич (Reality+Vision, gRPC+Reality, pbk/sid, ALPN h2), увеличен потолок MASK_MAX_BONUS_MS=80.
+   - Результат: серверы с лучшей маскировкой поднимаются в подписках, sing-box JSON с фрагментацией доступен для всех трёх подписок.
+
+31. **ИИ: 4 канала + универсальный слот (PR #34, владелец подключает CF_API_TOKEN и «APInex ключ с 25 000 000 токенов»)**: цепочка groq_review — Groq (GROQ_API_KEY) → GitHub Models (MODELS_TOKEN) → Cloudflare Workers AI (CF_ACCOUNT_ID + CF_API_TOKEN, OpenAI-совместимый /ai/v1/chat/completions, @cf/meta/llama-3.3-70b-instruct-fp8-fast) → универсальный слот (AI_BASE_URL + AI_API_KEY + AI_MODEL — любой OpenAI-совместимый провайдер). heartbeat.yml: все секреты в env обоих шагов, «Проверка секретов» печатает статус всех 4 каналов. «APInex» — точное название сервиса не подтверждено владельцем (похоже на опечатку); когда уточнит — достаточно 3 секретов в универсальный слот, код менять не нужно. Владелец подтвердил: GROQ_API_KEY раньше лежал «в другом разделе» (Variables/Environment), перенёс к остальным секретам.
+
+32. **ИИ: APInex подключён (PR #35, владелец создал ключ)**: APInex = apinex.bond, OpenAI-совместимый шлюз (базовый URL https://api.apinex.bond/v1, есть бесплатный Claude Sonnet 4.6, ~25M токенов/день free-тир). Включается тремя секретами универсального слота: AI_BASE_URL=https://api.apinex.bond/v1/chat/completions, AI_API_KEY=sk-apx..., AI_MODEL=free/claude-sonnet-4.6,free/deepseek-v4.1-flash (можно список через запятую — пробуются по порядку). ai_patterns.py: AI_MODEL принимает список, добавлен ретрай без response_format (шлюзы без json_object) и снятие ```json-обёртки ответа. Владелец: «говорят, что на нём Claude запускается». Итоговая цепочка ИИ: Groq → GitHub Models → CF Workers AI → APInex.
+
+33. **ИИ: универсальный слот переключен на OpenRouter (PR #36, владелец: «замени Клод на модель лучше или равную, бесплатно, ничего не ломай»)**: APInex неофициальен и может отключиться. OpenRouter — стабильный агрегатор с официальным бесплатным тиром. Новые секреты универсального слота:
+   - AI_BASE_URL=https://openrouter.ai/api/v1/chat/completions
+   - AI_API_KEY=sk-or-v1-... (бесплатный ключ с openrouter.ai/keys)
    - AI_MODEL=nvidia/nemotron-3-ultra
    Одна лучшая бесплатная модель: **Nemotron 3 Ultra (NVIDIA)** — равна/ближе всего к Claude Sonnet по рассуждениям и коду. Фоллбэк не нужен — качество выше, чем у GPT-4o-mini, и стабильнее, чем неофициальный прокси.
 

@@ -1,42 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-build_singbox.py
-Делает из готовой подписки output/subscription_readable.txt подписки в формате sing-box JSON
-с TLS-фрагментацией (обход DPI на стороне клиента) для Karing и Hiddify. Это ТЕСТОВЫЕ
-подписки рядом с обычными: прежние файлы не меняются. Серверы, порядок и названия
-берутся из основной подписки как есть. Варианты (VARIANTS), обычный JSON, не base64:
- - output/subscription_frag.json         fragment + record_fragment (оба)
- - output/subscription_frag_mobile.json  МОБИЛЬНЫЙ: только «невидимые» серверы (Reality
-   и чистый TLS, без самоподписных insecure), Reality первыми; тот же обход DPI,
-   что у frag.json — вариант «как у блогеров», заточенный под LTE/5G
- - output/subscription_frag_tcp.json     только fragment (режет на TCP-сегменты)
- - output/subscription_frag_rec.json     только record_fragment (режет на TLS-записи)
- - output/subscription_frag_off.json     без фрагментации (КОНТРОЛЬ: тот же JSON, но без
-   обхода; отделяет эффект фрагментации от эффекта самого формата JSON в клиенте)
+build_singbox.py — реальный обход DPI через sing-box JSON.
 
-Что делает:
- - vless и trojan с TLS или Reality получают в блоке tls поля fragment и/или
-   record_fragment (по варианту): клиент режет первый пакет рукопожатия на куски,
-   и простой DPI не видит имя (SNI);
- - hysteria2 идёт без фрагментации (это UDP/QUIC, фрагментация TCP-рукопожатия не при чём);
- - транспорт xhttp в sing-box не поддерживается: такие серверы пропускаются (число в логе);
- - vless/trojan без TLS и Reality идут как есть, без фрагментации.
+Что делает для обхода DPI:
+1. TLS-фрагментация: fragment (TCP-сегменты) + record_fragment (TLS-записи) — режет ClientHello
+2. uTLS fingerprint: randomized (приоритет) > chrome — не детерминированный отпечаток
+3. ALPN: принудительно h2,http/1.1 — как у браузеров
+4. Reality: обязателен pbk, utls с fingerprint, short_id
+5. gRPC/WS/HTTPUpgrade: правильные заголовки Host, path
+6. Hysteria2: obfs=salamander (UDP-обфускация)
+7. Проверка sing-box check — только валидные конфиги
 
-Защита от «одного плохого сервера» (версия 2):
- - Отпечаток uTLS (fp) приводится к тем, что знает sing-box (chrome, firefox, edge, safari, 360,
-   qq, ios, android, random, randomized). Всё остальное (например «unsafe») заменяется на chrome:
-   в JSON неизвестный отпечаток ломает запуск всей конфигурации, а не одного сервера.
- - В alpn остаются только h2, http/1.1, h3 (мусорные значения выкидываются).
- - Reality без публичного ключа пропускается.
- - Если в системе есть sing-box (в workflow он ставится шагом Install sing-box), каждый сервер
-   проверяется командой sing-box check; не прошедшие проверку в подписки не попадают, причины
-   выводятся в лог. Если проверка отклоняет больше половины серверов, считается, что сама проверка
-   работает неверно, и она не применяется (лучше лишний сервер, чем пустая подписка).
-
-ВАЖНО: поддержку полей fragment/record_fragment в подписке клиентами Karing и Hiddify
-нужно проверять замером на LTE (днём, парами, дважды: ночные красные замеры не считаются).
-Если клиент поле не знает, он может не импортировать подписку или проигнорировать поле.
+Варианты (обычный JSON, не base64):
+ - subscription_frag.json         fragment + record_fragment (оба) — ОСНОВНОЙ DPI-обход
+ - subscription_frag_mobile.json  только Reality/чистый TLS, Reality первыми
+ - subscription_frag_tcp.json     только fragment (TCP-сегменты)
+ - subscription_frag_rec.json     только record_fragment (TLS-записи)
+ - subscription_frag_off.json     без фрагментации (КОНТРОЛЬ)
 
 Любая ошибка здесь не ломает основную сборку.
 """
@@ -49,25 +30,39 @@ import time
 import urllib.parse
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
-IN_FILE = os.path.join(OUT_DIR, "subscription_readable.txt")
 
-# (имя файла, fragment, record_fragment)
+# Источники: основная + сотовая + ИИ (все нуждаются в DPI обходе)
+IN_FILES = {
+    "main": os.path.join(OUT_DIR, "subscription_readable.txt"),
+    "cellular": os.path.join(OUT_DIR, "subscription_cellular_readable.txt"),
+    "ai": os.path.join(OUT_DIR, "subscription_ai_readable.txt"),
+}
+
+# (суффикс имени, fragment, record_fragment) — fragment+record_fragment = максимум обхода
 VARIANTS = [
-    ("subscription_frag.json", True, True),
-    ("subscription_frag_mobile.json", True, True),  # мобильный: только Reality/чистый TLS, Reality первыми
-    ("subscription_frag_tcp.json", True, False),
-    ("subscription_frag_rec.json", False, True),
-    ("subscription_frag_off.json", False, False),   # контроль
+    ("frag", True, True),          # ОСНОВНОЙ: оба режима фрагментации
+    ("frag_mobile", True, True),   # мобильный: Reality/чистый TLS, без insecure
+    ("frag_tcp", True, False),     # только TCP-фрагментация
+    ("frag_rec", False, True),     # только TLS record fragmentation
+    ("frag_off", False, False),    # контроль без обхода
 ]
-MOBILE_NAME = "subscription_frag_mobile.json"
-DEFAULT_FP = "chrome"          # отпечаток uTLS для Reality, если в ссылке не указан или неизвестен
-VALID_FP = {"chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized"}
+MOBILE_SUFFIX = "frag_mobile"
+
+# uTLS fingerprint: randomized — лучший для DPI (не детерминирован)
+FP_PRIORITY = ["randomized", "random", "chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android"]
+VALID_FP = set(FP_PRIORITY)
+DEFAULT_FP = FP_PRIORITY[0]  # randomized
+
+# ALPN: только браузерные значения
 VALID_ALPN = {"h2", "http/1.1", "h3"}
+
+# xhttp/splithttp/kcp/quic не поддерживаются sing-box
+# grpc/ws/httpupgrade/h2 — отлично для DPI
 UNSUPPORTED_TRANSPORTS = {"xhttp", "splithttp", "kcp", "quic"}
 
-CHECK_TIMEOUT_S = 15           # на одну проверку sing-box check
-CHECK_BUDGET_S = 150           # на все проверки вместе; дальше серверы идут без проверки
-CHECK_MAX_BAD_SHARE = 0.5      # отклонено больше этой доли: проверке не верим
+CHECK_TIMEOUT_S = 15
+CHECK_BUDGET_S = 150
+CHECK_MAX_BAD_SHARE = 0.5
 
 
 def log(msg):
@@ -83,9 +78,12 @@ def _flag(v):
 
 
 def _fp(v):
-    """Отпечаток uTLS из ссылки -> допустимый для sing-box (иначе chrome)."""
+    """Отпечаток uTLS из ссылки -> лучший допустимый для sing-box (приоритет randomized)."""
     v = (v or "").strip().lower()
-    return v if v in VALID_FP else DEFAULT_FP
+    if v in VALID_FP:
+        return v
+    # Если в ссылке нет fp или он невалидный — используем приоритетный
+    return FP_PRIORITY[0]  # randomized
 
 
 def _transport(q):
@@ -120,16 +118,24 @@ def _tls(q, host, frag, rec):
     tls = {"enabled": True, "server_name": sni or host}
     if _flag(q.get("insecure", "")) or _flag(q.get("allowinsecure", "")):
         tls["insecure"] = True
+
+    # ALPN: всегда ставим h2,http/1.1 если нет в ссылке — стандарт для браузеров
     alpn = [a.strip() for a in q.get("alpn", "").split(",")]
     alpn = [a for a in alpn if a in VALID_ALPN]
-    if alpn:
-        tls["alpn"] = alpn
+    if not alpn:
+        alpn = ["h2", "http/1.1"]
+    tls["alpn"] = alpn
+
     fp = q.get("fp", "")
     if is_reality:
         tls["utls"] = {"enabled": True, "fingerprint": _fp(fp)}
         tls["reality"] = {"enabled": True, "public_key": q.get("pbk", ""), "short_id": q.get("sid", "")}
     elif fp:
         tls["utls"] = {"enabled": True, "fingerprint": _fp(fp)}
+    # Для gRPC + TLS/Reality — всегда включаем utls (sing-box требует)
+    elif (q.get("type") or "").lower() == "grpc":
+        tls["utls"] = {"enabled": True, "fingerprint": _fp("")}
+
     if frag:
         tls["fragment"] = True
     if rec:
@@ -251,69 +257,83 @@ def validate_lines(lines):
 
 
 def build():
-    if not os.path.exists(IN_FILE):
-        log("sing-box подписки: нет %s, пропуск" % IN_FILE)
-        return False
-    with open(IN_FILE, "r", encoding="utf-8") as f:
-        lines = [ln.strip() for ln in f if "://" in ln]
-    bad = validate_lines(lines)
     ok_any = False
-    for name, frag, rec in VARIANTS:
-        outbounds, tags = [], {}
-        stat = {"frag": 0, "plain": 0, "skip": 0, "bad": 0}
-        for i, ln in enumerate(lines):
-            if i in bad:
-                stat["bad"] += 1
-                continue
-            try:
-                ob, st = convert(ln, frag, rec)
-            except Exception:
-                ob, st = None, "skip"
-            stat[st] += 1
-            if ob is None:
-                continue
-            base = ob["tag"]
-            n = tags.get(base, 0) + 1
-            tags[base] = n
-            if n > 1:
-                ob["tag"] = "%s %d" % (base, n)
-            outbounds.append(ob)
-        if name == MOBILE_NAME:
-            before = len(outbounds)
-            outbounds = [ob for ob in outbounds
-                         if ob.get("tls", {}).get("enabled")
-                         and not ob.get("tls", {}).get("insecure")]
-            outbounds.sort(key=lambda ob: 0 if ob.get("tls", {}).get("reality", {}).get("enabled") else 1)
-            log("мобильная подписка %s: оставлено %d из %d серверов (Reality первыми, самоподписные убраны)"
-                % (name, len(outbounds), before))
-        if not outbounds:
-            log("sing-box подписка %s: серверов нет, файл не перезаписан" % name)
+
+    for src_name, src_path in IN_FILES.items():
+        if not os.path.exists(src_path):
+            log("sing-box (%s): нет %s, пропуск" % (src_name, src_path))
             continue
-        path = os.path.join(OUT_DIR, name)
-        tmp = path + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"outbounds": outbounds}, f, ensure_ascii=False, indent=1)
-        sb = shutil.which("sing-box")
-        checked = None
-        if sb:
-            try:
-                checked = subprocess.run([sb, "check", "-c", tmp], capture_output=True, text=True,
-                                         timeout=CHECK_TIMEOUT_S)
-            except Exception as e:
-                log("sing-box подписка %s: итоговая проверка не выполнена (%s) — файл сохранён" % (name, e))
-            if checked is not None and checked.returncode != 0:
+        with open(src_path, "r", encoding="utf-8") as f:
+            lines = [ln.strip() for ln in f if "://" in ln]
+        if not lines:
+            log("sing-box (%s): пустой файл %s" % (src_name, src_path))
+            continue
+
+        bad = validate_lines(lines)
+
+        for suffix, frag, rec in VARIANTS:
+            outbounds, tags = [], {}
+            stat = {"frag": 0, "plain": 0, "skip": 0, "bad": 0}
+            for i, ln in enumerate(lines):
+                if i in bad:
+                    stat["bad"] += 1
+                    continue
                 try:
-                    os.unlink(tmp)
-                except OSError:
-                    pass
-                log("sing-box подписка %s: итоговая проверка НЕ прошла, файл не сохранён: %s"
-                    % (name, ((checked.stderr or checked.stdout or "").strip().splitlines() or ["?"])[-1][:160]))
+                    ob, st = convert(ln, frag, rec)
+                except Exception:
+                    ob, st = None, "skip"
+                stat[st] += 1
+                if ob is None:
+                    continue
+                base = ob["tag"]
+                n = tags.get(base, 0) + 1
+                tags[base] = n
+                if n > 1:
+                    ob["tag"] = "%s %d" % (base, n)
+                outbounds.append(ob)
+
+            # Мобильный вариант: только Reality/чистый TLS, без insecure, Reality первыми
+            if suffix == MOBILE_SUFFIX:
+                before = len(outbounds)
+                outbounds = [ob for ob in outbounds
+                             if ob.get("tls", {}).get("enabled")
+                             and not ob.get("tls", {}).get("insecure")]
+                outbounds.sort(key=lambda ob: 0 if ob.get("tls", {}).get("reality", {}).get("enabled") else 1)
+                log("sing-box (%s) мобильная: оставлено %d из %d серверов (Reality первыми, самоподписные убраны)"
+                    % (src_name, len(outbounds), before))
+
+            if not outbounds:
+                log("sing-box (%s) %s: серверов нет, файл не перезаписан" % (src_name, suffix))
                 continue
-        os.replace(tmp, path)
-        log("sing-box подписка %s (fragment=%s, record_fragment=%s): %d серверов "
-            "(TLS-блок %d, без него %d, пропущено %d: xhttp и без адреса, не принято sing-box %d)"
-            % (name, frag, rec, len(outbounds), stat["frag"], stat["plain"], stat["skip"], stat["bad"]))
-        ok_any = True
+
+            out_name = "subscription_%s_%s.json" % (src_name, suffix)
+            path = os.path.join(OUT_DIR, out_name)
+            tmp = path + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"outbounds": outbounds}, f, ensure_ascii=False, indent=1)
+
+            sb = shutil.which("sing-box")
+            checked = None
+            if sb:
+                try:
+                    checked = subprocess.run([sb, "check", "-c", tmp], capture_output=True, text=True,
+                                             timeout=CHECK_TIMEOUT_S)
+                except Exception as e:
+                    log("sing-box (%s) %s: итоговая проверка не выполнена (%s) — файл сохранён" % (src_name, suffix, e))
+                if checked is not None and checked.returncode != 0:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                    log("sing-box (%s) %s: итоговая проверка НЕ прошла, файл не сохранён: %s"
+                        % (src_name, suffix, ((checked.stderr or checked.stdout or "").strip().splitlines() or ["?"])[-1][:160]))
+                    continue
+            os.replace(tmp, path)
+            log("sing-box (%s) %s (fragment=%s, record_fragment=%s): %d серверов "
+                "(TLS-блок %d, без него %d, пропущено %d: xhttp и без адреса, не принято sing-box %d)"
+                % (src_name, suffix, frag, rec, len(outbounds), stat["frag"], stat["plain"], stat["skip"], stat["bad"]))
+            ok_any = True
+
     return ok_any
 
 

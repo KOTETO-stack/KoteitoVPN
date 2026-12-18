@@ -149,21 +149,36 @@ AI_POINT_MS = 5                       # 1 балл совета ИИ = 5 мс б
 AI_MAX_BONUS_MS = 150                 # потолок влияния ИИ
 
 MASK_POINT_MS = 10                    # 1 балл маскировки = 10 мс бонуса
-MASK_MAX_BONUS_MS = 40                # потолок влияния оценки маскировки
+MASK_MAX_BONUS_MS = 80                # потолок влияния оценки маскировки (увеличен под новые баллы)
 
-# Приоритет «незаметных» SNI: у сервера с SNI российского сайта (vk.com, ok.ru, ...)
-# TLS-приветствие выглядит как заход на ВК/Одноклассники, а не на VPN/заблокированный
-# сайт. САМИ КОНФИГИ НЕ МЕНЯЕМ (см. xray_mask.py: подмена SNI ломает серверы) —
+# Приоритет «незаметных» SNI: у сервера с SNI популярного российского сайта
+# TLS-приветствие выглядит как заход на обычный сайт, а не на VPN.
+# САМИ КОНФИГИ НЕ МЕНЯЕМ (см. xray_mask.py: подмена SNI ломает серверы) —
 # просто выбираем серверы, у которых SNI уже такой.
-RU_SNI_BONUS_MS = 60                  # бонус серверам с SNI из RU_SNI_HOSTS
+RU_SNI_BONUS_MS = 80                  # бонус серверам с SNI из RU_SNI_HOSTS (увеличен)
 RU_SNI_HOSTS = {
+    # Крупнейшие РФ-сайты (белый трафик, DPI их не блокирует):
     "vk.com", "m.vk.com", "userapi.com", "vkvideo.ru", "vk-cdn.net",
     "ok.ru", "dzen.ru", "ya.ru", "yandex.ru", "mail.ru",
+    "gosuslugi.ru", "spb.gosuslugi.ru", "esia.gosuslugi.ru",
+    "sberbank.ru", "online.sberbank.ru", "vtb.ru", "alfabank.ru", "tbank.ru",
+    "avito.ru", "m.avito.ru", "hh.ru", "superjob.ru",
+    "yandex.net", "yandex.com", "kinopoisk.ru", "music.yandex.ru",
+    "rutube.ru", "vkplay.ru", "mvideo.ru", "ozon.ru", "wildberries.ru",
+    "telegram.org", "core.telegram.org", "web.telegram.org",
+    "cloudflare.com", "cloudflare.net", "cloudflarestatic.com",
 }
-BLOCKED_SNI_PENALTY_MS = 60           # штраф за SNI сайтов, заблокированных в РФ
+# SNI, которые гарантированно привлекают внимание DPI (блокируемые ресурсы):
+BLOCKED_SNI_PENALTY_MS = 80           # штраф за SNI из BLOCKED_SNI_HOSTS (увеличен)
 BLOCKED_SNI_HOSTS = {
-    "youtube.com", "www.youtube.com", "googlevideo.com", "instagram.com",
-    "facebook.com", "twitter.com", "x.com", "tiktok.com",
+    "youtube.com", "www.youtube.com", "googlevideo.com", "ytimg.com",
+    "instagram.com", "www.instagram.com", "cdninstagram.com",
+    "facebook.com", "www.facebook.com", "fbcdn.net",
+    "twitter.com", "www.twitter.com", "x.com", "t.co",
+    "tiktok.com", "www.tiktok.com", "tiktokcdn.com",
+    "discord.com", "cdn.discordapp.com",
+    "netflix.com", "nflxvideo.net",
+    "pornhub.com", "xvideos.com",
 }
 
 MAX_PER_PORT = 15                     # максимум серверов с ОДНИМ портом в одной подписке (0 = без лимита)
@@ -440,8 +455,13 @@ def _is_ip(host: str) -> bool:
 
 
 def mask_info(c) -> dict:
-    """Оценка маскировки по параметрам ссылки."""
-    info = {"score": 0, "vision": False, "insecure": False, "ip_sni": False, "obfs": False, "sni": ""}
+    """Оценка маскировки по параметрам ссылки (DPI-релевантные фичи)."""
+    info = {
+        "score": 0, "vision": False, "insecure": False,
+        "ip_sni": False, "obfs": False, "sni": "",
+        "has_pbk": False, "has_sid": False, "transport": "",
+        "alpn_h2": False, "grpc_reality": False,
+    }
     raw = c.get("raw", "")
     try:
         u = urllib.parse.urlparse(raw)
@@ -458,23 +478,51 @@ def mask_info(c) -> dict:
     uses_tls = is_reality or security == "tls" or is_hy2 or proto == "trojan"
     sni = (q.get("sni") or q.get("peer") or q.get("servername") or "").strip()
     info["sni"] = sni.lower()
+    info["transport"] = (q.get("type") or "tcp").lower()
 
     if uses_tls:
         if not sni:
-            info["score"] -= 1
+            info["score"] -= 2
         elif _is_ip(sni):
             info["ip_sni"] = True
-            info["score"] -= 1
+            info["score"] -= 2
         else:
+            info["score"] += 2  # есть доменный SNI — хорошо
+
+    # Reality — лучшая маскировка
+    if is_reality:
+        info["score"] += 3
+        if q.get("pbk"):
+            info["has_pbk"] = True
+            info["score"] += 1
+        if q.get("sid"):
+            info["has_sid"] = True
             info["score"] += 1
 
-    if is_reality and "vision" in q.get("flow", "").lower():
-        info["vision"] = True
+        # Vision (VLESS over gRPC-подобный flow) — очень хорошо для DPI
+        if "vision" in q.get("flow", "").lower():
+            info["vision"] = True
+            info["score"] += 3
+
+        # gRPC транспорт + Reality — идеальная комбинация
+        if info["transport"] == "grpc":
+            info["grpc_reality"] = True
+            info["score"] += 2
+
+    # TLS (не Reality) — проверяем ALPN h2
+    if uses_tls and not is_reality:
+        alpn = q.get("alpn", "").lower()
+        if "h2" in alpn:
+            info["alpn_h2"] = True
+            info["score"] += 1
+
+    # Хорошие транспорты для DPI
+    if info["transport"] in ("grpc", "ws", "httpupgrade", "h2"):
         info["score"] += 1
 
     if q.get("insecure", "").lower() in ("1", "true") or q.get("allowinsecure", "").lower() in ("1", "true"):
         info["insecure"] = True
-        info["score"] -= 2
+        info["score"] -= 3  # усилен штраф
 
     if is_hy2 and q.get("obfs"):
         info["obfs"] = True
