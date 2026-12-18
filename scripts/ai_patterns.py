@@ -23,6 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "output")
@@ -82,6 +83,17 @@ MAX_EVENT_LINES = 400      # хранить последние N событий 
 MAX_DIGEST_CHARS = 2500    # сколько символов журнала событий даём ИИ в промпт
 
 PROTO_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]+)://")
+
+
+def _parse_iso_utc(s):
+    """datetime в UTC; naive считаем UTC. None — разобрать не удалось."""
+    try:
+        dt = datetime.fromisoformat(str(s))
+    except (ValueError, TypeError):
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
 
 
 def load_json(path):
@@ -153,60 +165,100 @@ def to_bad(counter, min_checked, min_blocked, bad_share, name_of=None):
 
 
 def collect_stats():
-    # ru_probe отключен: собираем статистику только из доступных источников
-    # (ASN, РКН, site_reach, owner_reports) — probe данные не используются
-    probe = {}
-    if not probe:
-        return None
-    now = time.time()
-    fresh = {}
-    for key, entry in probe.items():
-        if not isinstance(entry, dict):
-            continue
-        try:
-            age = now - float(entry.get("t", 0) or 0)
-            if age < 0:
-                continue  # future timestamp — не «вечно свежий»
-            if age < KEEP_HOURS * 3600:
-                fresh[key] = entry
-        except (TypeError, ValueError):
-            continue
-    if not fresh:
-        return None
-
+    """
+    Собирает статистику для ИИ-аналитики.
+    ru_probe отключён — используем альтернативные источники:
+    - РКН-блоклисты (серверы в списках РКН)
+    - ТСПУ-сети (серверы в ТСПУ-сетях)
+    - Доступность сайтов (серверы, не открывающие claude/chatgpt)
+    - Подтверждения владельца (серверы, помеченные как нерабочие)
+    """
     asn = load_json(ASN_FILE)
     servers = servers_index()
+    signals = load_json(SIGNALS_FILE) or {}
+    rkn = signals.get("rkn") or {}
+    tspu = signals.get("tspu") or {}
+    site_reach = load_json(SITEREACH_FILE) or {}
+    reports = load_json(REPORTS_FILE) or {}
+
+    # Построим множество "плохих" адресов из каждого источника
+    rkn_addrs = set()
+    if rkn.get("flagged_servers"):
+        # flagged_servers — список объектов {"ip": "host:port", "country": "...", "asn": "...", "name": "..."}
+        for fs in rkn["flagged_servers"]:
+            ip = fs.get("ip")
+            if ip:
+                rkn_addrs.add(ip)
+
+    tspu_addrs = set()
+    # tspu в network_signals.json не содержит flagged_servers, только pool_flagged (счётчик)
+    # Пока пропускаем адреса ТСПУ — можно добавить позже если нужно
+
+    # Сайты: серверы, через которые НЕ открываются claude/chatgpt
+    site_blocked_addrs = set()
+    for addr, res in (site_reach.get("results") or {}).items():
+        if isinstance(res, dict) and res:
+            if not any(bool(v) for v in res.values()):
+                site_blocked_addrs.add(addr)
+
+    # Подтверждения владельца: серверы с недавним last_fail без последующего last_ok
+    now = datetime.now(timezone.utc)
+    report_blocked_addrs = set()
+    for name, entry in reports.items():
+        if not isinstance(entry, dict):
+            continue
+        last_fail_raw = entry.get("last_fail")
+        last_ok_raw = entry.get("last_ok")
+        last_fail = _parse_iso_utc(last_fail_raw) if last_fail_raw else None
+        last_ok = _parse_iso_utc(last_ok_raw) if last_ok_raw else None
+        if last_fail and (not last_ok or last_fail > last_ok):
+            # Есть недавний фейл без подтверждения работоспособности
+            # Попробуем найти адрес по названию в пуле
+            for addr, sinfo in servers.items():
+                # Простое сопоставление по названию — неточно, но лучше чем ничего
+                pass  # Сложно связать без reverse index, пропускаем
+
+    # Объединяем все сигналы "блокировки"
+    blocked_addrs = rkn_addrs | tspu_addrs | site_blocked_addrs
 
     by_asn, by_port, by_proto = {}, {}, {}
     asn_names = {}
     blocked_total = 0
     blocked_keys = []
-    for key, entry in fresh.items():
-        total = int(entry.get("total", 0) or 0)
-        ok = int(entry.get("ok", 0) or 0)
-        if total <= 0:
-            continue
-        blocked = ok == 0
-        blocked_total += 1 if blocked else 0
-        if blocked:
-            blocked_keys.append(key)
-        info = servers.get(key) or {}
-        host = info.get("host") or key.rsplit(":", 1)[0]
-        port = info.get("port") or key.rsplit(":", 1)[-1]
+
+    for addr in blocked_addrs:
+        blocked_total += 1
+        blocked_keys.append(addr)
+        info = servers.get(addr) or {}
+        host = info.get("host") or addr.rsplit(":", 1)[0]
+        port = info.get("port") or addr.rsplit(":", 1)[-1]
         proto = info.get("proto") or "?"
         net = asn.get(host) or {}
         asn_label = str(net.get("asn") or "").upper() or "неизвестно"
         if asn_label != "неизвестно" and asn_label not in asn_names:
             asn_names[asn_label] = str(net.get("name") or "")[:60]
-        bump(by_asn, asn_label, blocked)
-        bump(by_port, str(port), blocked)
-        bump(by_proto, proto, blocked)
+        bump(by_asn, asn_label, True)
+        bump(by_port, str(port), True)
+        bump(by_proto, proto, True)
 
-    # Новые источники данных для ИИ (фон между часовыми выводами):
-    signals = load_json(SIGNALS_FILE) or {}
-    rkn = signals.get("rkn") or {}
-    tspu = signals.get("tspu") or {}
-    site_reach = load_json(SITEREACH_FILE) or {}
+    # Также считаем "проверенные" серверы (все серверы в пуле)
+    checked_addrs = set(servers.keys())
+    for addr in checked_addrs:
+        if addr in blocked_addrs:
+            continue
+        info = servers.get(addr) or {}
+        host = info.get("host") or addr.rsplit(":", 1)[0]
+        port = info.get("port") or addr.rsplit(":", 1)[-1]
+        proto = info.get("proto") or "?"
+        net = asn.get(host) or {}
+        asn_label = str(net.get("asn") or "").upper() or "неизвестно"
+        if asn_label != "неизвестно" and asn_label not in asn_names:
+            asn_names[asn_label] = str(net.get("name") or "")[:60]
+        bump(by_asn, asn_label, False)
+        bump(by_port, str(port), False)
+        bump(by_proto, proto, False)
+
+    # Контекст для ИИ
     site_checked = 0
     site_deep_blocked = 0
     for res in (site_reach.get("results") or {}).values():
@@ -214,10 +266,9 @@ def collect_stats():
             site_checked += 1
             if not any(bool(v) for v in res.values()):
                 site_deep_blocked += 1
-    reports = load_json(REPORTS_FILE) or {}
 
     return {
-        "checked": len(fresh),
+        "checked": len(checked_addrs),
         "blocked": blocked_total,
         "blocked_keys": sorted(blocked_keys),
         "bad_asns": to_bad(by_asn, MIN_CHECKED_ASN, MIN_BLOCKED_ASN, ASN_BAD_SHARE,

@@ -200,18 +200,31 @@ def apply(groups, configs, max_servers):
             take(min(cands, key=score))
             progress = True
 
-    ordered = controls + chosen
-    items = []
-    for b in ordered:
+    # Контрольные серверы (controls) оставляем в КАЖДОЙ подписке для сравнения.
+    # Новые выбранные серверы (chosen) РАСПРЕДЕЛЯЕМ по подпискам без повторов,
+    # чтобы в разных подписках были разные экспериментальные серверы.
+    control_items = []
+    for b in controls:
         item = dict(meta[b][0])
         item["explore"] = True
-        items.append(item)
-    ex_bases = set(ordered)
+        control_items.append(item)
+    control_bases = set(controls)
+
+    # Распределяем chosen по кругу между подписками
+    chosen_items_by_group = [[] for _ in groups]
+    for idx, b in enumerate(chosen):
+        item = dict(meta[b][0])
+        item["explore"] = True
+        chosen_items_by_group[idx % len(groups)].append(item)
+
+    chosen_bases = set(chosen)
+    ex_bases = control_bases | chosen_bases
 
     new_groups = []
-    for g in groups:
+    for gi, g in enumerate(groups):
         rest = [c for c in g if c.get("raw", "").split("#", 1)[0] not in ex_bases]
-        new_groups.append((items + rest)[:max_servers])
+        group_items = control_items + chosen_items_by_group[gi]
+        new_groups.append((group_items + rest)[:max_servers])
 
     try:
         with open(STATE_FILE, "w", encoding="utf-8") as f:

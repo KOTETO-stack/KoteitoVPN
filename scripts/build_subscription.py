@@ -725,6 +725,7 @@ def make_sort_key(reports, now, probe, sig=None):
 
         # probe_penalty_ms отключено (PROBE_PENALTY_MS = 0): ru_probe даёт ложные данные
 
+        penalty = 0
         if bad_asns and str(c.get("net_asn", "") or "").upper() in bad_asns:
             penalty += AI_PATTERN_PENALTY_MS
 
@@ -1093,7 +1094,7 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
         print(f"ВНИМАНИЕ: у {rkn_unknown} серверов ошибка проверки РКН — исключены из мобильной добавки (fail-closed).")
     out = []
     for t in cands:
-        item = dict(t[3])
+        item = dict(t[2])
         item["mobile"] = True
         out.append(item)
     return out
