@@ -42,7 +42,6 @@ DATA_DIR = os.path.join(ROOT, "data")
 OUT_DIR = bs.OUT_DIR
 
 RKN_SEEN_FILE = os.path.join(DATA_DIR, "rkn_seen.json")
-PROBE_FILE = os.path.join(OUT_DIR, "ru_probe.json")
 LTE_ARCHIVE_FILE = os.path.join(DATA_DIR, "lte_results_archive.txt")
 ASN_FILE = os.path.join(OUT_DIR, "asn_info.json")
 SIGNALS_FILE = os.path.join(OUT_DIR, "network_signals.json")
@@ -132,12 +131,7 @@ def load_labels():
             if asn:
                 asn_hist[asn] = asn_hist.get(asn, 0) + 1
     dead = set()
-    probe = read_json(PROBE_FILE) or {}
-    if isinstance(probe, dict):
-        for key, r in probe.items():
-            r = r or {}
-            if int(r.get("total", 0) or 0) >= 2 and int(r.get("ok", 0) or 0) == 0:
-                dead.add(str(key).lower())
+    # ru_probe отключен: используем LTE-архив и rkn_seen вместо меток "мёртвый"
     lte_red = set()
     try:
         with open(LTE_ARCHIVE_FILE, "r", encoding="utf-8") as f:

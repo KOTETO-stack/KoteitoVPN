@@ -115,7 +115,7 @@ AI_MAX_SERVERS = 60                   # максимум серверов в п�
 OUT_COUNTRY_PRIORITY = os.path.join(OUT_DIR, "country_priority.json")
 REPORTS_FILE = os.path.join(OUT_DIR, "server_reports.json")
 OONI_INDEX_FILE = os.path.join(OUT_DIR, "ooni_censorship_index.json")
-PROBE_FILE = os.path.join(OUT_DIR, "ru_probe.json")
+# ru_probe отключен: файл не используется при ранжировании
 ASN_FILE = os.path.join(OUT_DIR, "asn_info.json")
 
 SUBSCRIPTION_COUNT = 2                # на сколько подписок делить пул (2 и больше)
@@ -1064,7 +1064,7 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
     now_ts = time.time()
     seen = {c["raw"].split("#", 1)[0] for g in groups for c in g}
     cands = []
-    ru_total = ru_probed = foreign_ok = rkn_skipped = tspu_skipped = tspu_unknown = 0
+    ru_total = foreign_ok = rkn_skipped = tspu_skipped = tspu_unknown = 0
     rkn_unknown = 0
     for c in configs:
         base = c.get("raw", "").split("#", 1)[0]

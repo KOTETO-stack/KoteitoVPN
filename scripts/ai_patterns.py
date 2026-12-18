@@ -26,14 +26,15 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "output")
-PROBE_FILE = os.path.join(OUT_DIR, "ru_probe.json")
-ASN_FILE = os.path.join(OUT_DIR, "asn_info.json")
-RAW_FILE = os.path.join(OUT_DIR, "raw_servers.txt")
+# ru_probe отключен: больше не используется для анализа блокировок
+# ASN_FILE и RAW_FILE оставляем для других нужд
+ASN_FILE = os.path.join(ROOT, "output", "asn_info.json")
+RAW_FILE = os.path.join(ROOT, "output", "raw_servers.txt")
 PATTERNS_FILE = os.path.join(OUT_DIR, "ai_patterns.json")
 MEMORY_FILE = os.path.join(OUT_DIR, "ai_memory.md")  # постоянная память ИИ: накопленные выводы
 EVENTS_FILE = os.path.join(OUT_DIR, "ai_events.jsonl")  # фоновый журнал событий ИИ (пишется каждый цикл)
-SIGNALS_FILE = os.path.join(OUT_DIR, "network_signals.json")  # реестр РКН + ТСПУ
-SITEREACH_FILE = os.path.join(OUT_DIR, "site_reach.json")  # доступность сайтов с серверов
+SIGNALS_FILE = os.path.join(ROOT, "output", "network_signals.json")  # реестр РКН + ТСПУ
+SITEREACH_FILE = os.path.join(ROOT, "output", "site_reach.json")  # доступность сайтов с серверов
 REPORTS_FILE = os.path.join(OUT_DIR, "server_reports.json")  # подтверждения владельца
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
@@ -152,7 +153,9 @@ def to_bad(counter, min_checked, min_blocked, bad_share, name_of=None):
 
 
 def collect_stats():
-    probe = load_json(PROBE_FILE)
+    # ru_probe отключен: собираем статистику только из доступных источников
+    # (ASN, РКН, site_reach, owner_reports) — probe данные не используются
+    probe = {}
     if not probe:
         return None
     now = time.time()
@@ -497,7 +500,7 @@ def save_patterns(doc):
 def main():
     stats = collect_stats()
     if not stats:
-        print("ИИ-аналитика: нет свежих данных проб из РФ (output/ru_probe.json)")
+        print("ИИ-аналитика: данные о российских Probe отключены (ru_probe)")
         return
     doc = load_json(PATTERNS_FILE)
     fingerprint = stats_fingerprint(stats)

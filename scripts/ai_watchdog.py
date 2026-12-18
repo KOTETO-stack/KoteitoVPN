@@ -11,7 +11,7 @@ ai_watchdog.py (версия 4)
  2. Через GitHub API смотрит, когда последний раз успешно отработали
     сбор, сборка подписок, проверка из РФ и ИИ-советчик (если API недоступен,
     для сбора используется возраст raw_servers.txt по истории git).
- 3. Читает покрытие проверки из РФ (output/ru_probe.json), число правил
+ 3. Запрос покрытия из РФ (отключен): данные не читаем
     ИИ-советчика (output/ai_advice.json) и индикатор давления блокировок OONI.
  4. Если есть проблемы, просит модель Cloudflare Workers AI коротко объяснить
     вероятную причину. Модель получает только цифры, которые посчитал сам
@@ -154,34 +154,9 @@ def probe_key(line):
 
 
 def probe_coverage(sub_lines):
-    """(vless/trojan в подписках, с свежей проверкой из РФ, недоступно из РФ) или None."""
-    try:
-        with open(os.path.join(OUT, "ru_probe.json"), "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            return None
-    except Exception:
-        return None
-    keys = set()
-    for line in sub_lines:
-        k = probe_key(line)
-        if k:
-            keys.add(k)
-    now = time.time()
-    fresh = bad = 0
-    for k in keys:
-        e = data.get(k)
-        if not isinstance(e, dict):
-            continue
-        try:
-            if now - float(e.get("t", 0)) > PROBE_TTL_HOURS * 3600:
-                continue
-            fresh += 1
-            if int(e.get("total", 0)) > 0 and int(e.get("ok", 0)) == 0:
-                bad += 1
-        except (TypeError, ValueError):
-            continue
-    return len(keys), fresh, bad
+    """(vless/trojan в подписках, с проверкой из РФ) или None.
+    ru_probe отключен: возвращаем None, данные не читаем."""
+    return None
 
 
 def advice_rules_count():

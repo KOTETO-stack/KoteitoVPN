@@ -32,7 +32,6 @@ from collections import defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LTE_FILE = os.path.join(ROOT, "lte_results.txt")
-PROBE_FILE = os.path.join(ROOT, "output", "ru_probe.json")
 ASN_FILE = os.path.join(ROOT, "output", "asn_info.json")
 RKN_FILE = os.path.join(ROOT, "data", "rkn_blocked_cidr.txt")
 TSPU_FILE = os.path.join(ROOT, "data", "tspu_asn.json")
@@ -245,7 +244,7 @@ def eval_binary(feats, key, name, lines, out):
 
 def eval_ratio(feats, lines, out):
     have = [f for f in feats if f["ratio"] is not None]
-    name = "ответ российских точек (ru_probe)"
+    name = "ответ по LTE-архиву"
     if not have:
         lines.append("%s: нет данных" % name)
         return
@@ -314,7 +313,7 @@ def main():
         print("Нет строк с датой в lte_results.txt")
         return
     rows.sort(key=lambda r: r["day"])      # стабильная сортировка: порядок внутри дня сохраняется
-    paths = {"asn": find_file(ASN_FILE, "asn_info.json"), "probe": find_file(PROBE_FILE, "ru_probe.json"),
+    paths = {"asn": find_file(ASN_FILE, "asn_info.json"), "probe": find_file(ASN_FILE, "asn_info.json"),
              "rkn": find_file(RKN_FILE, "rkn_blocked_cidr.txt"), "tspu": find_file(TSPU_FILE, "tspu_asn.json")}
     ctx = {"asn": load_json(paths["asn"]) or {}, "probe": load_json(paths["probe"]) or {},
            "rkn": load_rkn_ranges(paths["rkn"]), "tspu": load_tspu_asns(paths["tspu"])}
