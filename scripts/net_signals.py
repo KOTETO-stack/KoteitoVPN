@@ -994,7 +994,8 @@ class Signals:
 
     # --- подготовка по всему пулу ---
     def prepare(self, configs, ratio_fn):
-        """Считает приоритет стран, сводки по замерам LTE и проверяет, не слишком ли широкие списки РКН."""
+        """Считает приоритет стран, сводки по замерам LTE и проверяет, не слишком ли широкие списки РКН.
+        ratio_fn может быть None (ru_probe отключён) — тогда probe данные не собираются."""
         total = len(configs)
         stats = {}
         rkn_total = 0
@@ -1028,12 +1029,14 @@ class Signals:
                                           "name": c.get("display_name") or ""})
             if e["tspu"] > 0:
                 s["tspu"] += 1
-            try:
-                r = ratio_fn(c)
-            except Exception:
-                r = None
-            if r is not None:
-                s["probe"].append(r)
+            # ru_probe отключён: ratio_fn = None, probe данные не собираем
+            if ratio_fn is not None:
+                try:
+                    r = ratio_fn(c)
+                except Exception:
+                    r = None
+                if r is not None:
+                    s["probe"].append(r)
 
         self._pinned = []
         self._night = []

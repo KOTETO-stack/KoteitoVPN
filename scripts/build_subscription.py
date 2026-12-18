@@ -201,8 +201,8 @@ RISK_MAX_PENALTY_MS = 150             # максимальный штраф ри
 LTE_RED_DROP = True                   # сервер с живым красным замером LTE уходит из подписки
 LTE_RED_DROP_MAX_SHARE = 0.4          # красных больше этой доли пула: похоже на проблему сети, не убираем
 
-PROBE_PENALTY_MS = 100                # штраф, когда ВСЕ русские узлы назвали сервер недоступным (0 = выключено)
-PROBE_TTL_HOURS = 48                  # старше этого результат проверки не учитывается
+PROBE_PENALTY_MS = 0                  # отключено: ru_probe даёт ложные данные, только путает ранжирование
+PROBE_TTL_HOURS = 48                  # оставлено для совместимости (ru_probe.yml всё равно собирает данные)
 
 AI_PATTERNS_FILE = os.path.join(OUT_DIR, "ai_patterns.json")
 AI_PATTERN_TTL_HOURS = 48             # отчёт ИИ-аналитики старше этого не учитывается
@@ -738,7 +738,7 @@ def make_sort_key(reports, now, probe, sig=None):
         ai_bonus = ai_score(rename_uri(c.get("raw", ""), server_name(c))) * AI_POINT_MS
         bonus += max(-AI_MAX_BONUS_MS, min(AI_MAX_BONUS_MS, ai_bonus))
 
-        penalty = probe_penalty_ms(c, probe, now_ts)
+        # probe_penalty_ms отключено (PROBE_PENALTY_MS = 0): ru_probe даёт ложные данные
 
         if bad_asns and str(c.get("net_asn", "") or "").upper() in bad_asns:
             penalty += AI_PATTERN_PENALTY_MS
@@ -1087,25 +1087,18 @@ def pick_mobile(configs, groups, sort_key, probe, sig=None):
             elif verdict:
                 tspu_skipped += 1
                 continue
-        ratio = probe_ratio(c, probe, now_ts)
-        if ratio == 0:
-            continue
+        # ru_probe отключён для мобильной добавки: ложные данные
         is_mob_country = c.get("country_code", "??") in MOBILE_COUNTRIES
         if is_mob_country:
             ru_total += 1
-            if ratio is not None:
-                ru_probed += 1
         else:
-            if ratio is not None:
-                foreign_ok += 1
+            foreign_ok += 1
         cdn = is_cdn_server(c)
         score = sort_key(c) - (CDN_MOBILE_BONUS_MS if cdn else 0)
-        cands.append((0 if is_mob_country else 1,
-                      -(ratio if ratio is not None else 0.0),
-                      score, c))
-    cands.sort(key=lambda t: t[:3])
+        cands.append((0 if is_mob_country else 1, score, c))
+    cands.sort(key=lambda t: t[:2])
     print(f"Мобильная добавка: серверов из {sorted(MOBILE_COUNTRIES)} в пуле {ru_total} "
-          f"(с проверкой из РФ {ru_probed}), зарубежных с ответом из РФ {foreign_ok}, "
+          f", зарубежных {foreign_ok}, "
           f"пропущено из-за списков РКН {rkn_skipped}, из-за ТСПУ-сетей {tspu_skipped}, "
           f"кандидатов {len(cands)}.")
     if MOBILE_EXCLUDE_TSPU and sig is not None and tspu_unknown:
@@ -1156,7 +1149,7 @@ def write_mobile_list(groups, probe):
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     lines = ["# Мобильная добавка, обновлено %s" % stamp,
              "# Это НЕ подписка, ссылок здесь нет. Только для просмотра.",
-             "# Формат: название | протокол | страна | ответ российских узлов (ru_probe)"]
+             "# ru_probe отключён (ложные данные)"]
     total = 0
     for i, g in enumerate(groups):
         items = [c for c in g if c.get("mobile")]
@@ -1164,10 +1157,8 @@ def write_mobile_list(groups, probe):
         lines.append("")
         lines.append("== %s: %d ==" % (label_for(i), len(items)))
         for c in items:
-            ratio = probe_ratio(c, probe, now_ts)
-            answer = "нет данных" if ratio is None else "%d%%" % round(ratio * 100)
-            lines.append("%s | %s | %s | %s" % (
-                server_name(c), c.get("proto", "?"), c.get("country_code", "??"), answer))
+            lines.append("%s | %s | %s" % (
+                server_name(c), c.get("proto", "?"), c.get("country_code", "??")))
     lines.insert(3, "# Всего серверов: %d" % total)
     try:
         with open(OUT_MOBILE_LIST, "w", encoding="utf-8") as f:
@@ -1285,8 +1276,8 @@ def build_signals(configs, probe):
     try:
         net_signals.refresh_rkn()
         sig = net_signals.Signals(load_asn())
-        now_ts = time.time()
-        sig.prepare(configs, lambda c: probe_ratio(c, probe, now_ts))
+        # ru_probe отключён: не передаём probe_ratio в sig.prepare
+        sig.prepare(configs, None)
         sig.print_summary()
         sig.write_country_report(OUT_COUNTRY_PRIORITY)
         return sig
