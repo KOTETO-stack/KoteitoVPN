@@ -1,11 +1,11 @@
 {
- "updated": 1797635859,
- "fingerprint": "88847290b30a9ea8",
- "trend": "проверено: 726 (+5), заблокировано: 98 (+0); список плохих сетей не изменился",
+ "updated": 1797637803,
+ "fingerprint": "fca5866f14af2b95",
+ "trend": "проверено: 728 (+2), заблокировано: 100 (+2); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 12045,
-  "rkn_pool_flagged": 42,
-  "tspu_pool_flagged": 232,
+  "rkn_pool_flagged": 44,
+  "tspu_pool_flagged": 234,
   "site_checked": 80,
   "site_deep_blocked": 56,
   "owner_reports": 0
@@ -65,6 +65,7 @@
   "188.114.97.6:2083",
   "188.164.248.143",
   "188.164.248.18",
+  "195.123.226.21",
   "195.96.132.175:443",
   "216.227.161.95:7443",
   "23.227.38.74:443",
@@ -95,6 +96,7 @@
   "82.118.19.153",
   "82.118.22.161",
   "91.214.190.127:443",
+  "91.214.78.155",
   "91.215.153.162",
   "91.238.123.35",
   "94.183.234.245",
@@ -110,8 +112,8 @@
   "v6.fi-9.ccwu.cc:443",
   "xray-fqer2v7f-workspace-v5kuc1.cloady.io:443"
  ],
- "checked": 726,
- "blocked": 98,
+ "checked": 728,
+ "blocked": 100,
  "bad_asns": [],
  "bad_ports": [
   {
@@ -124,8 +126,8 @@
  "bad_protos": [
   {
    "key": "?",
-   "blocked": 42,
-   "checked": 42,
+   "blocked": 44,
+   "checked": 44,
    "share": 1.0
   }
  ],
@@ -133,5 +135,5 @@
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "high",
  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
- "ai_updated": 1797635865
+ "ai_updated": 1797637811
 }
