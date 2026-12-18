@@ -48,7 +48,6 @@ MAX_RAW_AGE_FALLBACK = 8   # запасной вариант для сбора: 
 WORKFLOW_CHECKS = [
     ("collect_and_test.yml", "Сбор серверов", 3),
     ("build_subscription.yml", "Сборка подписок", 3),
-    ("ru_probe.yml", "Проверка из РФ", 8),
     ("ai_advisor.yml", "ИИ-советчик", 30),
 ]
 

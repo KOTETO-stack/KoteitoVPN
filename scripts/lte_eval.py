@@ -313,19 +313,17 @@ def main():
         print("Нет строк с датой в lte_results.txt")
         return
     rows.sort(key=lambda r: r["day"])      # стабильная сортировка: порядок внутри дня сохраняется
-    paths = {"asn": find_file(ASN_FILE, "asn_info.json"), "probe": find_file(ASN_FILE, "asn_info.json"),
+    paths = {"asn": find_file(ASN_FILE, "asn_info.json"),
              "rkn": find_file(RKN_FILE, "rkn_blocked_cidr.txt"), "tspu": find_file(TSPU_FILE, "tspu_asn.json")}
-    ctx = {"asn": load_json(paths["asn"]) or {}, "probe": load_json(paths["probe"]) or {},
+    ctx = {"asn": load_json(paths["asn"]) or {},
            "rkn": load_rkn_ranges(paths["rkn"]), "tspu": load_tspu_asns(paths["tspu"])}
-    for k, label in (("asn", "сети серверов (asn_info.json)"), ("probe", "ответ российских точек (ru_probe.json)"),
+    for k, label in (("asn", "сети серверов (asn_info.json)"),
                      ("rkn", "список РКН (rkn_blocked_cidr.txt)"), ("tspu", "сети ТСПУ (tspu_asn.json)")):
         if ctx[k]:
             print("Источник %s: есть (%s, записей %d)" % (label, os.path.relpath(paths[k], ROOT), len(ctx[k])))
         else:
             print("Источник %s: НЕТ, сигнал пропущен (искали: %s, существует: %s)" % (
                 label, os.path.relpath(paths[k], ROOT), "да" if os.path.exists(paths[k]) else "нет"))
-    if not isinstance(ctx["probe"], dict):
-        ctx["probe"] = {}
     before = [r for r in rows if r["day"] < SPLIT_DAY]
     after = [r for r in rows if r["day"] >= SPLIT_DAY]
     summary = {}
