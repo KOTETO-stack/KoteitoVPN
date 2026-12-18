@@ -278,17 +278,8 @@ def load_reports():
 
 
 def load_probe():
-    """Читает output/ru_probe.json (результаты проверки с российских узлов)."""
-    if os.environ.get("RU_PROBE_ENABLED", "1").strip().lower() in ("0", "false", "no", "off"):
-        return {}
-    if (PROBE_PENALTY_MS <= 0 and MOBILE_QUOTA <= 0) or not os.path.exists(PROBE_FILE):
-        return {}
-    try:
-        with open(PROBE_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except (json.JSONDecodeError, OSError):
-        return {}
+    """ru_probe отключен: возвращаем пустой словарь."""
+    return {}
 
 
 def load_asn():
@@ -680,14 +671,8 @@ def probe_ratio(c, probe, now_ts):
 
 
 def probe_penalty_ms(c, probe, now_ts) -> float:
-    """Штраф за недоступность из РФ: только когда ВСЕ проверенные узлы не ответили.
-    Частичный отказ — шум русских узлов, не штрафуем."""
-    if PROBE_PENALTY_MS <= 0:
-        return 0
-    ratio = probe_ratio(c, probe, now_ts)
-    if ratio is None or ratio > 0:
-        return 0
-    return PROBE_PENALTY_MS
+    """ru_probe отключен: штраф всегда 0."""
+    return 0
 
 
 def make_sort_key(reports, now, probe, sig=None):
