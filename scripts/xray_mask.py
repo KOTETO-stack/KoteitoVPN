@@ -21,10 +21,9 @@ import urllib.parse
 IN_FILE = os.path.join(os.path.dirname(__file__), "..", "geo_configs.json")
 OUT_FILE = os.path.join(os.path.dirname(__file__), "..", "masked_configs.json")
 
-# Приоритет fingerprints: randomized лучше для DPI (не детерминирован)
-FP_PRIORITY = ["randomized", "chrome", "firefox", "edge", "safari"]
-VALID_FP = set(FP_PRIORITY + ["360", "qq", "ios", "android", "random"])
-DEFAULT_FP = FP_PRIORITY[0]  # randomized
+# Валидные fingerprints (не навязываем приоритет — fp должен заслужить через замеры)
+VALID_FP = {"chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized"}
+DEFAULT_FP = "chrome"  # безопасный дефолт, randomized только если сервер сам его отдаёт
 
 # Стандартный ALPN для браузеров
 DEFAULT_ALPN = "h2,http/1.1"
@@ -34,7 +33,7 @@ DEFAULT_HY2_OBFS = "salamander"
 
 
 def _pick_fp(existing_fp: str) -> str:
-    """Выбирает лучший fingerprint: существующий если валидный, иначе randomized."""
+    """Валидирует fingerprint: если в конфиге есть валидный — оставляем, иначе chrome."""
     if not existing_fp:
         return DEFAULT_FP
     fp = existing_fp.strip().lower()

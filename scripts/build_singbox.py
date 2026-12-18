@@ -48,10 +48,10 @@ VARIANTS = [
 ]
 MOBILE_SUFFIX = "frag_mobile"
 
-# uTLS fingerprint: randomized — лучший для DPI (не детерминирован)
-FP_PRIORITY = ["randomized", "random", "chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android"]
-VALID_FP = set(FP_PRIORITY)
-DEFAULT_FP = FP_PRIORITY[0]  # randomized
+# uTLS fingerprint: не навязываем приоритет — fp должен заслужить через замеры
+# randomized оставляем только если сервер сам его отдаёт в конфиге
+VALID_FP = {"chrome", "firefox", "edge", "safari", "360", "qq", "ios", "android", "random", "randomized"}
+DEFAULT_FP = "chrome"  # безопасный дефолт
 
 # ALPN: только браузерные значения
 VALID_ALPN = {"h2", "http/1.1", "h3"}
@@ -78,12 +78,9 @@ def _flag(v):
 
 
 def _fp(v):
-    """Отпечаток uTLS из ссылки -> лучший допустимый для sing-box (приоритет randomized)."""
+    """Отпечаток uTLS из ссылки -> валидный для sing-box (не навязываем randomized)."""
     v = (v or "").strip().lower()
-    if v in VALID_FP:
-        return v
-    # Если в ссылке нет fp или он невалидный — используем приоритетный
-    return FP_PRIORITY[0]  # randomized
+    return v if v in VALID_FP else DEFAULT_FP
 
 
 def _transport(q):
