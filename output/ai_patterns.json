@@ -1,11 +1,11 @@
 {
- "updated": 1797683080,
- "fingerprint": "65467448d9139270",
- "trend": "проверено: 714 (+8), заблокировано: 87 (-3); список плохих сетей не изменился",
+ "updated": 1797685001,
+ "fingerprint": "a0da96f8b618d648",
+ "trend": "проверено: 719 (+5), заблокировано: 88 (+1); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 11994,
-  "rkn_pool_flagged": 38,
-  "tspu_pool_flagged": 231,
+  "rkn_pool_flagged": 39,
+  "tspu_pool_flagged": 236,
   "site_checked": 80,
   "site_deep_blocked": 49,
   "owner_reports": 0
@@ -20,6 +20,7 @@
   "104.17.181.223:443",
   "104.17.221.155:443",
   "104.17.53.217:443",
+  "104.18.139.67",
   "104.18.34.16:443",
   "104.19.33.237:443",
   "104.19.33.25:443",
@@ -61,7 +62,6 @@
   "23.227.38.74:443",
   "3.173.129.196",
   "31.58.212.10:443",
-  "38.180.207.237",
   "38.180.38.137",
   "3h-kazakhstan1.09vpn.com:8443",
   "45.135.235.255",
@@ -73,6 +73,7 @@
   "5.129.253.99",
   "5.253.29.229:443",
   "5.255.121.5:443",
+  "5.34.177.164",
   "50.7.176.65",
   "51.15.16.68:2053",
   "51.255.37.164",
@@ -99,15 +100,15 @@
   "zgz1ane6uczs.r1mitd56-jin0bu.workers.dev:443",
   "zzfxgcp.mateflora.com:39790"
  ],
- "checked": 714,
- "blocked": 87,
+ "checked": 719,
+ "blocked": 88,
  "bad_asns": [],
  "bad_ports": [],
  "bad_protos": [
   {
    "key": "?",
-   "blocked": 38,
-   "checked": 38,
+   "blocked": 39,
+   "checked": 39,
    "share": 1.0
   }
  ],
@@ -115,5 +116,5 @@
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "high",
  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
- "ai_updated": 1797683085
+ "ai_updated": 1797685005
 }
