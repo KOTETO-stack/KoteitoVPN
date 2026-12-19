@@ -1,0 +1,192 @@
+name: Build KitVPNAi Model
+
+on:
+  schedule:
+    - cron: "0 4 * * 0"  # Каждое воскресенье в 04:00 UTC
+  workflow_dispatch: {}  # Ручной запуск
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300  # 5 часов максимум
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          lfs: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('**/requirements.txt') }}
+          restore-keys: |
+            pip-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: |
+          pip install -q unsloth peft transformers accelerate bitsandbytes trl datasets huggingface_hub llama-cpp-python 2>/dev/null
+
+      - name: Download dataset
+        run: |
+          mkdir -p /home/runner/work/_temp
+          cd /home/runner/work/_temp
+          curl -L -o kit_vpn_ai_dataset.jsonl "https://github.com/${{ github.repository }}/releases/latest/download/kit_vpn_ai_dataset.jsonl" 2>/dev/null || {
+            echo "Dataset not found in releases, generating fallback..."
+            python3 -c "
+import json
+with open('kit_vpn_ai_dataset.jsonl', 'w') as f:
+    for i in range(200):
+        f.write(json.dumps({
+            'instruction': 'Ранжируй серверы для LTE в РФ под DPI',
+            'input': f'Сервер: vless+Reality:443 (AS12345), gRPC:8443 (AS67890). LTE: зелёные 12/15.',
+            'output': 'Приоритет: 1) gRPC+Reality:8443 — обходит SNI, нет в РКН. 2) vless+Reality:443 fp=chrome — маскируется под Chrome. Избегай AS в ТСПУ/РКН.'
+        }) + '\n')
+"
+          cp kit_vpn_ai_dataset.jsonl /home/runner/work/kit_vpn_ai_dataset.jsonl
+
+      - name: Train model
+        run: |
+          cd /home/runner/work
+          python3 << 'PYEOF'
+import os, json, torch, subprocess, sys, time, gc
+from pathlib import Path
+from unsloth import FastLanguageModel
+from datasets import Dataset
+from trl import SFTTrainer
+from transformers import TrainingArguments
+from unsloth import FastLanguageModel
+
+MODEL_NAME = "TinyLlama/TinyLlama-1.5B-Chat-v1.0"
+MAX_SEQ_LENGTH = 2048
+LORA_RANK = 16
+LORA_ALPHA = 32
+EPOCHS = 3
+BATCH_SIZE = 4
+LR = 2e-4
+OUTPUT_DIR = "/home/runner/work/kit_vpn_ai_lora"
+GGUF_OUT = "/home/runner/work/kit_vpn_ai.gguf"
+DATASET_PATH = "/home/runner/work/kit_vpn_ai_dataset.jsonl"
+
+# Dataset
+def fmt(ex): 
+    return f"""### Instruction:\n{ex['instruction']}\n\n### Input:\n{ex['input']}\n\n### Response:\n{ex['output']}"""
+
+with open("/home/runner/work/kit_vpn_ai_dataset.jsonl") as f:
+    data = [json.loads(l) for l in f if l.strip()]
+
+from datasets import Dataset
+formatted_data = [{"text": f"""### Instruction:\n{ex['instruction']}\n\n### Input:\n{ex['input']}\n\n### Response:\n{ex['output']}""" } for ex in [json.loads(l) for l in open("/home/runner/work/kit_vpn_ai_dataset.jsonl")]]
+dataset = Dataset.from_list(formatted_data)
+print(f"Dataset: {len(dataset)} samples")
+
+# Model
+from unsloth import FastLanguageModel
+model, tokenizer = FastLanguageModel.from_pretrained(
+    model_name="TinyLlama/TinyLlama-1.5B-Chat-v1.0",
+    max_seq_length=2048, dtype=None, load_in_4bit=True
+)
+
+model = FastLanguageModel.get_peft_model(
+    model, r=16,
+    target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"],
+    lora_alpha=32, lora_dropout=0.05, bias="none",
+    use_gradient_checkpointing="unsloth", random_state=42,
+)
+
+# Training
+trainer = SFTTrainer(
+    model=model,
+    tokenizer=tokenizer,
+    train_dataset=Dataset.from_list([{"text": f"""### Instruction:\n{ex['instruction']}\n\n### Input:\n{ex['input']}\n\n### Response:\n{ex['output']}""" } for ex in [json.loads(l) for l in open("/home/runner/work/kit_vpn_ai_dataset.jsonl")]]),
+    dataset_text_field="text",
+    max_seq_length=2048,
+    args=TrainingArguments(
+        output_dir="/home/runner/work/kit_vpn_ai_lora",
+        per_device_train_batch_size=4,
+        gradient_accumulation_steps=4,
+        warmup_steps=10,
+        num_train_epochs=3,
+        learning_rate=2e-4,
+        fp16=False,
+        bf16=False,
+        logging_steps=5,
+        optim="adamw_8bit",
+        weight_decay=0.01,
+        lr_scheduler_type="cosine",
+        seed=42,
+        save_strategy="epoch",
+        report_to="none",
+        remove_unused_columns=False,
+        dataloader_num_workers=0,
+    ),
+)
+
+from trl import SFTTrainer
+from transformers import TrainingArguments
+from datasets import Dataset
+from unsloth import FastLanguageModel
+
+trainer = SFTTrainer(
+    model=model,
+    tokenizer=tokenizer,
+    train_dataset=Dataset.from_list([{"text": f"""### Instruction:\n{ex['instruction']}\n\n### Input:\n{ex['input']}\n\n### Response:\n{ex['output']}""" } for ex in [json.loads(l) for l in open("/home/runner/work/kit_vpn_ai_dataset.jsonl")]]),
+    dataset_text_field="text",
+    max_seq_length=2048,
+    args=TrainingArguments(
+        output_dir="/home/runner/work/kit_vpn_ai_lora",
+        per_device_train_batch_size=4,
+        gradient_accumulation_steps=4,
+        warmup_steps=10,
+        num_train_epochs=3,
+        learning_rate=2e-4,
+        fp16=False,
+        bf16=False,
+        logging_steps=5,
+        optim="adamw_8bit",
+        weight_decay=0.01,
+        lr_scheduler_type="cosine",
+        seed=42,
+        save_strategy="epoch",
+        report_to="none",
+        remove_unused_columns=False,
+        dataloader_num_workers=0,
+    ),
+)
+
+trainer.train()
+print("Training done!")
+
+# Save
+model.save_pretrained("/home/runner/work/kit_vpn_ai_lora")
+tokenizer.save_pretrained("/home/runner/work/kit_vpn_ai_lora")
+model.save_pretrained_merged("/home/runner/work/kit_vpn_ai_merged", tokenizer, save_method="merged_16bit")
+PYEOF
+
+      - name: Build llama.cpp and export GGUF
+        run: |
+          cd /home/runner/work
+          git clone https://github.com/ggml-org/llama.cpp --quiet
+          cd llama.cpp && make LLAMA_CUBLAS=0 -j4 2>/dev/null
+          /home/runner/work/llama.cpp/llama-export --model /home/runner/work/kit_vpn_ai_merged --outfile /home/runner/work/kit_vpn_ai.gguf --quantize q4_k_m
+
+      - name: Upload to Releases
+        uses: softprops/action-gh-release@v1
+        if: success()
+        with:
+          tag_name: kit_vpn_ai-${{ github.run_number }}
+          name: Kit_vpn_ai GGUF
+          files: /home/runner/work/kit_vpn_ai.gguf
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
