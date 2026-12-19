@@ -601,27 +601,44 @@ def load_risk():
 
 def load_ai_patterns():
     """Читает output/ai_patterns.json (ИИ-аналитика блокировок, ai_patterns.py).
-    Список «плохих» сетей учитывается только если отчёт свежий и уверенность высокая.
-    Ошибка или отсутствие файла — не проблема: возвращаем пустой список."""
+    Возвращает (bad_asns_list, asn_weights_dict).
+    bad_asns — только при confidence=high и свежести (для жёсткого штрафа).
+    asn_weights — непрерывные веса (share*100) для плавного штрафа всегда, если свежие."""
     try:
         with open(AI_PATTERNS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
     except (json.JSONDecodeError, OSError):
-        return []
-    if not isinstance(data, dict) or data.get("confidence") != "high":
-        return []
+        return [], {}
+    if not isinstance(data, dict):
+        return [], {}
     try:
         updated = float(data.get("updated", 0))
         if time.time() - updated > AI_PATTERN_TTL_HOURS * 3600:
             print("Отчёт ИИ-аналитики старше %d часов — не учитываю." % AI_PATTERN_TTL_HOURS)
-            return []
+            return [], {}
     except (TypeError, ValueError):
-        return []
-    bad = data.get("bad_asns")
-    if not isinstance(bad, list):
-        return []
-    return [str(item.get("key", "")).upper() for item in bad
-            if isinstance(item, dict) and item.get("key")]
+        return [], {}
+
+    # bad_asns: только при confidence=high (жёсткий штраф)
+    bad_asns = []
+    if data.get("confidence") == "high":
+        bad = data.get("bad_asns")
+        if isinstance(bad, list):
+            bad_asns = [str(item.get("key", "")).upper() for item in bad
+                        if isinstance(item, dict) and item.get("key")]
+
+    # asn_weights: непрерывные веса для плавного штрафа (всегда, если свежие)
+    asn_weights = {}
+    for item in data.get("asn_weights", []):
+        if not isinstance(item, dict):
+            continue
+        key = str(item.get("key", "")).upper()
+        weight = item.get("weight")
+        if key and isinstance(weight, (int, float)):
+            # weight 0..100 -> штраф 0..AI_PATTERN_PENALTY_MS пропорционально
+            asn_weights[key] = weight
+
+    return bad_asns, asn_weights
 
 
 def addr_key_of(c):
@@ -692,11 +709,14 @@ def make_sort_key(reports, now, probe, sig=None):
               f"({'высокое, бонусы усилены' if high_pressure else 'в норме'})")
     if probe:
         print(f"Проверка из РФ: записей {len(probe)}, штраф до {PROBE_PENALTY_MS} мс")
-    bad_asns = load_ai_patterns()
+    bad_asns, asn_weights = load_ai_patterns()
     if bad_asns:
         print(f"ИИ-аналитика: «плохих» сетей {len(bad_asns)} "
-              f"({', '.join(bad_asns[:5])}...), штраф {AI_PATTERN_PENALTY_MS} мс "
+              f"({', '.join(bad_asns[:5])}...), жёсткий штраф {AI_PATTERN_PENALTY_MS} мс "
               f"при confidence=high")
+    if asn_weights:
+        print(f"ИИ-аналитика: непрерывных ASN-весов {len(asn_weights)}, "
+              f"плавный штраф до {AI_PATTERN_PENALTY_MS} мс (пропорционально доле заблокированных)")
 
     def sort_key(c):
         ping = safe_ping(c)
@@ -726,8 +746,16 @@ def make_sort_key(reports, now, probe, sig=None):
         # probe_penalty_ms отключено (PROBE_PENALTY_MS = 0): ru_probe даёт ложные данные
 
         penalty = 0
+        # Жёсткий штраф: сеть в bad_asns (только при confidence=high)
         if bad_asns and str(c.get("net_asn", "") or "").upper() in bad_asns:
             penalty += AI_PATTERN_PENALTY_MS
+        # Плавный штраф: непрерывный вес ASN (share * 100 -> пропорциональный штраф)
+        elif asn_weights:
+            asn = str(c.get("net_asn", "") or "").upper()
+            w = asn_weights.get(asn)
+            if w:
+                # w в диапазоне 0..100, штраф пропорционален: w/100 * AI_PATTERN_PENALTY_MS
+                penalty += int(w * AI_PATTERN_PENALTY_MS / 100)
 
         risk = risk_scores.get(addr_key_of(c))
         if risk:

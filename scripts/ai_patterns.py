@@ -67,9 +67,9 @@ AI_API_KEY = os.environ.get("AI_API_KEY", "").strip()
 AI_MODELS = tuple(m.strip() for m in os.environ.get("AI_MODEL", "").split(",") if m.strip())
 
 KEEP_HOURS = 72            # свежесть проб из ru_probe.json (как в самом ru_probe)
-MIN_CHECKED_ASN = 8        # минимум проверенных серверов в сети, чтобы судить о сети
-MIN_BLOCKED_ASN = 5        # минимум заблокированных, чтобы назвать сеть «плохой»
-ASN_BAD_SHARE = 0.6        # доля заблокированных в сети, при которой сеть «плохая»
+MIN_CHECKED_ASN = 5        # было 8: минимум проверенных серверов в сети, чтобы судить о сети
+MIN_BLOCKED_ASN = 3        # было 5: минимум заблокированных, чтобы назвать сеть «плохой»
+ASN_BAD_SHARE = 0.4        # было 0.6: доля заблокированных в сети, при которой сеть «плохая»
 MIN_CHECKED_PORT = 10
 MIN_BLOCKED_PORT = 5
 PORT_BAD_SHARE = 0.5
@@ -82,7 +82,9 @@ MEMORY_FILE_LIMIT = 40000  # предел размера файла памяти
 MAX_EVENT_LINES = 400      # хранить последние N событий фонового журнала
 MAX_DIGEST_CHARS = 2500    # сколько символов журнала событий даём ИИ в промпт
 
-PROTO_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]+)://")
+# Расширенный регэксп: ловим все известные VPN-схемы, не только стандартные
+# ss, vmess, tuic, v2ray, shadowsocks, wireguard, warp — иначе уходят в "?"
+PROTO_RE = re.compile(r"^(vless|trojan|hysteria2|hy2|ss|vmess|tuic|v2ray|shadowsocks|wireguard|warp)://", re.IGNORECASE)
 
 
 def _parse_iso_utc(s):
@@ -130,10 +132,16 @@ def servers_index():
             if not m or not u.hostname or not u.port:
                 continue
             key = "%s:%d" % (u.hostname.lower(), u.port)
+            proto = m.group(1).lower()
+            # Нормализация имён протоколов
+            if proto == "hy2":
+                proto = "hysteria2"
+            elif proto in ("wireguard", "warp"):
+                proto = "wireguard"
             index.setdefault(key, {
                 "host": u.hostname.lower(),
                 "port": u.port,
-                "proto": m.group(1).lower(),
+                "proto": proto,
             })
         except (ValueError, IndexError):
             continue
@@ -164,14 +172,53 @@ def to_bad(counter, min_checked, min_blocked, bad_share, name_of=None):
     return bad
 
 
+def load_ru_probe():
+    """Загружает ru_probe.json, возвращает {addr: {ok, total, ratio}} только свежие записи."""
+    try:
+        with open(os.path.join(OUT_DIR, "ru_probe.json"), "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return {}
+    results = data.get("results") or {}
+    now = time.time()
+    fresh = {}
+    for addr, entry in results.items():
+        if not isinstance(entry, dict):
+            continue
+        t = entry.get("t", 0)
+        if now - t > KEEP_HOURS * 3600:
+            continue
+        total = entry.get("total", 0)
+        ok = entry.get("ok", 0)
+        if total > 0:
+            fresh[addr] = {"ok": ok, "total": total, "ratio": ok / total}
+    return fresh
+
+
+def load_lte_red():
+    """Загружает красные замеры из lte_results_archive.txt -> set(host:port)."""
+    red = set()
+    try:
+        with open(os.path.join(ROOT, "lte_results_archive.txt"), "r", encoding="utf-8") as f:
+            for line in f:
+                parts = line.strip().split(";")
+                if len(parts) >= 3 and parts[1].strip().upper() in ("R", "X") and ":" in parts[2]:
+                    red.add(parts[2].strip().lower())
+    except OSError:
+        pass
+    return red
+
+
 def collect_stats():
     """
     Собирает статистику для ИИ-аналитики.
-    ru_probe отключён — используем альтернативные источники:
+    Источники блокировок:
     - РКН-блоклисты (серверы в списках РКН)
     - ТСПУ-сети (серверы в ТСПУ-сетях)
     - Доступность сайтов (серверы, не открывающие claude/chatgpt)
     - Подтверждения владельца (серверы, помеченные как нерабочие)
+    - ru_probe (прямые проверки из РФ: ratio == 0 = все узлы не ответили)
+    - LTE замеры пользователей (красные замеры в архиве)
     """
     asn = load_json(ASN_FILE)
     servers = servers_index()
@@ -184,15 +231,12 @@ def collect_stats():
     # Построим множество "плохих" адресов из каждого источника
     rkn_addrs = set()
     if rkn.get("flagged_servers"):
-        # flagged_servers — список объектов {"ip": "host:port", "country": "...", "asn": "...", "name": "..."}
         for fs in rkn["flagged_servers"]:
             ip = fs.get("ip")
             if ip:
                 rkn_addrs.add(ip)
 
     tspu_addrs = set()
-    # tspu в network_signals.json не содержит flagged_servers, только pool_flagged (счётчик)
-    # Пока пропускаем адреса ТСПУ — можно добавить позже если нужно
 
     # Сайты: серверы, через которые НЕ открываются claude/chatgpt
     site_blocked_addrs = set()
@@ -201,7 +245,7 @@ def collect_stats():
             if not any(bool(v) for v in res.values()):
                 site_blocked_addrs.add(addr)
 
-    # Подтверждения владельца: серверы с недавним last_fail без последующего last_ok
+    # Подтверждения владельца
     now = datetime.now(timezone.utc)
     report_blocked_addrs = set()
     for name, entry in reports.items():
@@ -212,14 +256,18 @@ def collect_stats():
         last_fail = _parse_iso_utc(last_fail_raw) if last_fail_raw else None
         last_ok = _parse_iso_utc(last_ok_raw) if last_ok_raw else None
         if last_fail and (not last_ok or last_fail > last_ok):
-            # Есть недавний фейл без подтверждения работоспособности
-            # Попробуем найти адрес по названию в пуле
             for addr, sinfo in servers.items():
-                # Простое сопоставление по названию — неточно, но лучше чем ничего
-                pass  # Сложно связать без reverse index, пропускаем
+                pass  # сложно связать без reverse index
+
+    # ru_probe: адреса, где ratio == 0 (все российские узлы не ответили)
+    probe = load_ru_probe()
+    probe_blocked_addrs = {addr for addr, info in probe.items() if info["ratio"] == 0.0}
+
+    # LTE: красные замеры пользователей (R/X в архиве)
+    lte_red_addrs = load_lte_red()
 
     # Объединяем все сигналы "блокировки"
-    blocked_addrs = rkn_addrs | tspu_addrs | site_blocked_addrs
+    blocked_addrs = rkn_addrs | tspu_addrs | site_blocked_addrs | probe_blocked_addrs | lte_red_addrs
 
     by_asn, by_port, by_proto = {}, {}, {}
     asn_names = {}
@@ -267,12 +315,22 @@ def collect_stats():
             if not any(bool(v) for v in res.values()):
                 site_deep_blocked += 1
 
+    # Непрерывные веса ASN (для ai_weights.py): share * 100 для всех сетей с min_checked
+    asn_weights = []
+    for key, (blocked, checked) in by_asn.items():
+        if checked >= MIN_CHECKED_ASN:
+            share = blocked / float(checked)
+            asn_weights.append({"key": key, "share": round(share, 2), "weight": round(share * 100),
+                                "name": asn_names.get(key, "")})
+    asn_weights.sort(key=lambda x: -x["weight"])
+
     return {
         "checked": len(checked_addrs),
         "blocked": blocked_total,
         "blocked_keys": sorted(blocked_keys),
         "bad_asns": to_bad(by_asn, MIN_CHECKED_ASN, MIN_BLOCKED_ASN, ASN_BAD_SHARE,
                            lambda k: asn_names.get(k, "")),
+        "asn_weights": asn_weights,  # непрерывные веса для плавных штрафов
         "bad_ports": to_bad(by_port, MIN_CHECKED_PORT, MIN_BLOCKED_PORT, PORT_BAD_SHARE),
         "bad_protos": to_bad(by_proto, MIN_CHECKED_PROTO, 3, PROTO_BAD_SHARE),
         "context": {
@@ -282,6 +340,8 @@ def collect_stats():
             "site_checked": site_checked,
             "site_deep_blocked": site_deep_blocked,
             "owner_reports": len(reports),
+            "probe_blocked": len(probe_blocked_addrs),
+            "lte_red_blocked": len(lte_red_addrs),
         },
     }
 

@@ -1,5 +1,5 @@
-"""Читает советы ИИ (output/ai_advice.json) и считает вес сервера.
-Вес влияет только на порядок сортировки, не на то, пройдёт ли сервер проверку."""
+"""Читает советы ИИ (output/ai_advice.json) и паттерны (output/ai_patterns.json),
+считает вес сервера. Вес влияет только на порядок сортировки."""
 import json
 import os
 import re
@@ -7,6 +7,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADVICE_PATH = os.path.join(ROOT, "output", "ai_advice.json")
+PATTERNS_PATH = os.path.join(ROOT, "output", "ai_patterns.json")
 
 ALLOWED_FIELDS = {"protocol", "security", "port", "country"}
 ALLOWED_PROTOCOLS = {"vless", "trojan", "hysteria2"}
@@ -14,6 +15,29 @@ ALLOWED_SECURITY = {"reality", "tls", "none"}
 MAX_WEIGHT = 20
 
 FLAG_RE = re.compile("[\U0001F1E6-\U0001F1FF]{2}")
+
+
+def load_asn_weights(path=PATTERNS_PATH):
+    """Читает непрерывные веса ASN из ai_patterns.json -> {asn: weight}."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except Exception:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    weights = {}
+    for item in data.get("asn_weights", []):
+        if not isinstance(item, dict):
+            continue
+        key = str(item.get("key", "")).upper()
+        weight = item.get("weight")
+        if key and isinstance(weight, (int, float)):
+            # Вес 0..100, приводим к шкале правил (~±20): делим на 5, клэмпим
+            w = max(-MAX_WEIGHT, min(MAX_WEIGHT, int(round(weight / 5))))
+            if w != 0:
+                weights[key] = w
+    return weights
 
 
 def describe(uri):
@@ -79,15 +103,21 @@ def load_rules(path=ADVICE_PATH):
 
 
 _RULES = None
+_ASN_WEIGHTS = None
 
 
 def score(uri):
-    """Сумма весов по правилам ИИ. Больше = выше в подписке."""
-    global _RULES
+    """Сумма весов по правилам ИИ + ASN веса из ai_patterns. Больше = выше в подписке."""
+    global _RULES, _ASN_WEIGHTS
     if _RULES is None:
         _RULES = load_rules()
-    if not _RULES:
+    if _ASN_WEIGHTS is None:
+        _ASN_WEIGHTS = load_asn_weights()
+    if not _RULES and not _ASN_WEIGHTS:
         return 0
     d = describe(uri)
-    # Клэмп: даже 12 правил по ±20 не должны давать запредельный вес.
-    return max(-60, min(60, sum(w for field, value, w in _RULES if d.get(field) == value)))
+    base = sum(w for field, value, w in _RULES if d.get(field) == value)
+    # ASN вес: нужно достать ASN из ссылки — не тривиально без asn_info.json.
+    # build_subscription.py уже применяет AI_PATTERN_PENALTY_MS через bad_asns (confidence=high).
+    # Здесь оставляем только правила; ASN-веса используются в build_subscription через ai_patterns.
+    return max(-60, min(60, base))

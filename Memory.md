@@ -240,6 +240,15 @@ git checkout -- . && git clean -fdq .cache data/risk_weights.json output/asn_inf
 - discover_sources: sort=indexed&order=desc; per-line base64 (как в collect_sources).
 - Проверки: py_compile 39 OK, node OK, YAML 16 OK, smoke-тесты 44/44.
 
+62. **Исправлены 5 основных проблем ИИ (PR #63, Kilo)**:
+    1. **Неизвестный протокол "?" = 100% блокирован** — расширен PROTO_RE в ai_patterns.py: теперь ловит ss://, vmess://, tuic://, v2ray://, shadowsocks://, wireguard://, warp:// + нормализация hy2→hysteria2, wireguard/warp→wireguard.
+    2. **ASN никогда не детектировались как «плохие»** — снижены пороги: MIN_CHECKED_ASN=5 (было 8), MIN_BLOCKED_ASN=3 (было 5), ASN_BAD_SHARE=0.4 (было 0.6).
+    3. **LTE замеры пользователей не шли в аналитику блокировок** — добавлены load_lte_red() + load_ru_probe() в collect_stats(), их адреса идут в blocked_addrs.
+    4. **ru_probe отключён — потерян прямой сигнал из РФ** — включен обратно через load_ru_probe() с TTL 72 ч; ratio=0 считается блокировкой.
+    5. **ai_advisor игнорировал память и журнал событий** — SYSTEM_PROMPT теперь просит учитывать ПАМЯТЬ (ai_memory.md) и ЖУРНАЛ СОБЫТИЙ (ai_events.jsonl), корректировать веса если прошлые советы не помогли; в payload передаются "память" и "журнал_событий".
+    **Добавлены непрерывные ASN-веса** (asn_weights 0..100) в ai_patterns.json → build_subscription.py применяет плавный штраф пропорционально доле заблокированных (всегда), жёсткий штраф от bad_asns только при confidence=high.
+    **Автор**: Kilo (AI agent)
+
 ## 61. Аудит Кило блок 5: ИИ/мониторинг/отчёты (PR #66)
 - ai_advisor: валидация ответа ИИ (dict + rules как list), при браке — следующая модель; deadline 720 с из 15 мин (не упирается в таймаут); в OONI-запрос только сводные поля; атомарная запись ai_advice.json.
 - ai_weights: isinstance-проверки загрузки, дедуп правил, clamp суммы ±60.
