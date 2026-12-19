@@ -1,11 +1,11 @@
 {
- "updated": 1797637803,
- "fingerprint": "fca5866f14af2b95",
- "trend": "проверено: 728 (+2), заблокировано: 100 (+2); список плохих сетей не изменился",
+ "updated": 1797639684,
+ "fingerprint": "83081e10e56abcfb",
+ "trend": "проверено: 726 (-2), заблокировано: 99 (-1); список плохих сетей не изменился",
  "context": {
   "rkn_ranges": 12045,
-  "rkn_pool_flagged": 44,
-  "tspu_pool_flagged": 234,
+  "rkn_pool_flagged": 43,
+  "tspu_pool_flagged": 233,
   "site_checked": 80,
   "site_deep_blocked": 56,
   "owner_reports": 0
@@ -47,7 +47,6 @@
   "152.69.199.75:443",
   "154.197.75.30",
   "154.40.59.238:443",
-  "161.104.106.131",
   "162.159.130.234:2083",
   "167.82.49.242",
   "172.235.51.71",
@@ -112,8 +111,8 @@
   "v6.fi-9.ccwu.cc:443",
   "xray-fqer2v7f-workspace-v5kuc1.cloady.io:443"
  ],
- "checked": 728,
- "blocked": 100,
+ "checked": 726,
+ "blocked": 99,
  "bad_asns": [],
  "bad_ports": [
   {
@@ -126,8 +125,8 @@
  "bad_protos": [
   {
    "key": "?",
-   "blocked": 44,
-   "checked": 44,
+   "blocked": 43,
+   "checked": 43,
    "share": 1.0
   }
  ],
@@ -135,5 +134,5 @@
  "advice": "It's recommended to choose servers with alternative ports and protocols to minimize the risk of being blocked. Также следует избегать серверов, находящихся в пулах под ТСПУ.",
  "confidence": "high",
  "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
- "ai_updated": 1797637811
+ "ai_updated": 1797639691
 }
